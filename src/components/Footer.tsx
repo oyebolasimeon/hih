@@ -59,6 +59,7 @@ export default function Footer() {
                     href: "/property-management",
                   },
                   { label: "Listings", href: "/listings" },
+                  { label: "Stays", href: "/stays" },
                   { label: "Pricing", href: "/pricing" },
                   { label: "Stories", href: "/blog" },
                   { label: "RSS feed", href: "/feed.xml" },

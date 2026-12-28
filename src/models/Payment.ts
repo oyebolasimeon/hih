@@ -2,13 +2,22 @@ import mongoose, { Schema, models, model } from "mongoose";
 
 export type PaymentStatus = "pending" | "successful" | "failed" | "refunded";
 export type PaymentProvider = "paystack" | "flutterwave" | "manual";
-export type PaymentPurpose = "rent" | "wallet_deposit" | "agreement_fee" | "service_due" | "card_verification";
+export type PaymentPurpose =
+  | "rent"
+  | "wallet_deposit"
+  | "agreement_fee"
+  | "service_due"
+  | "card_verification"
+  | "stay_booking"
+  | "stay_ai";
 export type PaymentSource = "paystack" | "wallet_lock" | "wallet" | "auto_pay";
 
 export interface IPayment {
   _id: mongoose.Types.ObjectId;
   leaseId?: mongoose.Types.ObjectId;
   listingId?: mongoose.Types.ObjectId;
+  stayBookingId?: mongoose.Types.ObjectId;
+  stayPropertyId?: mongoose.Types.ObjectId;
   payerUserId: mongoose.Types.ObjectId;
   payeeProfileId?: mongoose.Types.ObjectId;
   payerProfileId?: mongoose.Types.ObjectId;
@@ -61,6 +70,16 @@ const PaymentSchema = new Schema<IPayment>(
       ref: "Listing",
       index: true,
     },
+    stayBookingId: {
+      type: Schema.Types.ObjectId,
+      ref: "StayBooking",
+      index: true,
+    },
+    stayPropertyId: {
+      type: Schema.Types.ObjectId,
+      ref: "StayProperty",
+      index: true,
+    },
     payerUserId: {
       type: Schema.Types.ObjectId,
       ref: "User",
@@ -97,7 +116,15 @@ const PaymentSchema = new Schema<IPayment>(
     },
     purpose: {
       type: String,
-      enum: ["rent", "wallet_deposit", "agreement_fee", "service_due", "card_verification"],
+      enum: [
+        "rent",
+        "wallet_deposit",
+        "agreement_fee",
+        "service_due",
+        "card_verification",
+        "stay_booking",
+        "stay_ai",
+      ],
       default: "rent",
     },
     source: {

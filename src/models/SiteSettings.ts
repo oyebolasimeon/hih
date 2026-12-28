@@ -38,6 +38,7 @@ export interface ISiteSettings {
     aiAutoRejectMax?: number;
   };
   platformWalletProfileId?: mongoose.Types.ObjectId;
+  stayAiMonthlyFee?: number;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -61,6 +62,7 @@ const SiteSettingsSchema = new Schema<ISiteSettings>(
     payoutSettings: { type: Schema.Types.Mixed },
     kycVerification: { type: Schema.Types.Mixed },
     platformWalletProfileId: { type: Schema.Types.ObjectId, ref: "Profile" },
+    stayAiMonthlyFee: { type: Number, min: 0 },
   },
   { timestamps: true }
 );

@@ -1,0 +1,112 @@
+import { directionsUrl, stayAiIsActive } from "@/lib/stay-fees";
+import type { IStayProperty } from "@/models/StayProperty";
+import type { IStayUnit } from "@/models/StayUnit";
+import type { IStayBooking } from "@/models/StayBooking";
+
+export function serializeStayProperty(
+  property: IStayProperty,
+  extra?: Record<string, unknown>
+) {
+  const address = [
+    property.location?.address,
+    property.location?.location,
+    property.location?.lga,
+    property.location?.state,
+  ]
+    .filter(Boolean)
+    .join(", ");
+
+  return {
+    id: String(property._id),
+    kind: property.kind,
+    name: property.name,
+    description: property.description,
+    status: property.status,
+    parentId: property.parentId ? String(property.parentId) : null,
+    ownerUserId: String(property.ownerUserId),
+    ownerProfileId: String(property.ownerProfileId),
+    location: property.location,
+    images: property.images || [],
+    amenities: property.amenities || [],
+    rules: property.rules || "",
+    customFields: property.customFields || [],
+    checkInTime: property.checkInTime,
+    checkOutTime: property.checkOutTime,
+    graceMinutes: property.graceMinutes,
+    totalRooms: property.totalRooms ?? null,
+    nightlyAmount: property.nightlyAmount ?? null,
+    cautionFee: property.cautionFee ?? 0,
+    roomsCount: property.roomsCount ?? null,
+    beds: property.beds ?? null,
+    tvs: property.tvs ?? null,
+    bathrooms: property.bathrooms ?? null,
+    lightAvailability: property.lightAvailability || "",
+    security: property.security || "",
+    parking: property.parking || "",
+    feeMode: property.feeMode,
+    feePercent: property.feePercent,
+    feeCap: property.feeCap,
+    businessInfo: property.businessInfo || {},
+    aiSupportActive: stayAiIsActive(property),
+    aiSupportUntil: property.aiSupportUntil || null,
+    directionsUrl: directionsUrl(
+      property.location?.lat,
+      property.location?.lng,
+      address
+    ),
+    publishedAt: property.publishedAt || null,
+    createdAt: property.createdAt,
+    updatedAt: property.updatedAt,
+    ...extra,
+  };
+}
+
+export function serializeStayUnit(unit: IStayUnit) {
+  return {
+    id: String(unit._id),
+    propertyId: String(unit.propertyId),
+    roomType: unit.roomType,
+    name: unit.name,
+    description: unit.description,
+    nightlyAmount: unit.nightlyAmount,
+    images: unit.images || [],
+    amenities: unit.amenities || [],
+    services: unit.services || [],
+    checkInTime: unit.checkInTime,
+    checkOutTime: unit.checkOutTime,
+    graceMinutes: unit.graceMinutes,
+    customFields: unit.customFields || [],
+    rules: unit.rules || "",
+    status: unit.status,
+  };
+}
+
+export function serializeStayBooking(booking: IStayBooking) {
+  return {
+    id: String(booking._id),
+    propertyId: String(booking.propertyId),
+    unitId: booking.unitId ? String(booking.unitId) : null,
+    guestUserId: String(booking.guestUserId),
+    kind: booking.kind,
+    propertyName: booking.propertyName,
+    unitName: booking.unitName,
+    checkIn: booking.checkIn,
+    checkOut: booking.checkOut,
+    nights: booking.nights,
+    nightlyAmount: booking.nightlyAmount,
+    cautionFee: booking.cautionFee,
+    grossAmount: booking.grossAmount,
+    feeMode: booking.feeMode,
+    platformFeeAmount: booking.platformFeeAmount,
+    netAmount: booking.netAmount,
+    currency: booking.currency,
+    status: booking.status,
+    paymentId: booking.paymentId ? String(booking.paymentId) : null,
+    receiptNumber: booking.receiptNumber || null,
+    guestName: booking.guestName,
+    guestEmail: booking.guestEmail,
+    guestPhone: booking.guestPhone,
+    notes: booking.notes,
+    createdAt: booking.createdAt,
+  };
+}

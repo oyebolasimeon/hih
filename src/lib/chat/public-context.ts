@@ -36,6 +36,7 @@ export async function buildPublicChatContext(query: string) {
         "Landlords can list vacant homes, onboard occupied properties, invite current tenants, collect rent, and manage exit notices.",
         "Public listings are verified before they appear on the marketplace.",
         `Users can browse ${listingsIndex} and open listing detail URLs returned by search_listings (never invent listing ids or domains).`,
+        `Guests can also browse hotels and shortlets at ${appUrl(APP_PATHS.stays)} and book a date range after signing in.`,
       ].join(" "),
     },
     {

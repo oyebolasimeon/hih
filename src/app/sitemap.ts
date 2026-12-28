@@ -2,6 +2,7 @@ import type { MetadataRoute } from "next";
 import { connectDB } from "@/lib/db";
 import { Listing } from "@/models/Listing";
 import { BlogPost } from "@/models/BlogPost";
+import { StayProperty } from "@/models/StayProperty";
 import { NIGERIA_SEO_LOCATIONS } from "@/lib/seo/nigeria-locations";
 import { getSiteUrl } from "@/lib/seo/site";
 
@@ -18,6 +19,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     "/how-it-works",
     "/property-management",
     "/listings",
+    "/stays",
     "/blog",
     "/faq",
     "/about",
@@ -56,10 +58,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   let listingPaths: MetadataRoute.Sitemap = [];
   let blogPaths: MetadataRoute.Sitemap = [];
+  let stayPaths: MetadataRoute.Sitemap = [];
 
   try {
     await connectDB();
-    const [listings, posts] = await Promise.all([
+    const [listings, posts, stays] = await Promise.all([
       Listing.find({
         availabilityStatus: { $in: ["available", "pending"] },
         verificationStatus: "verified",
@@ -72,6 +75,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         .select("slug updatedAt publishedAt")
         .sort({ publishedAt: -1 })
         .limit(1000)
+        .lean(),
+      StayProperty.find({ status: "published" })
+        .select("_id updatedAt publishedAt")
+        .sort({ updatedAt: -1 })
+        .limit(5000)
         .lean(),
     ]);
 
@@ -88,9 +96,16 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: "weekly" as const,
       priority: 0.65,
     }));
+
+    stayPaths = stays.map((s) => ({
+      url: `${base}/stays/${String(s._id)}`,
+      lastModified: s.updatedAt || s.publishedAt || now,
+      changeFrequency: "daily" as const,
+      priority: 0.8,
+    }));
   } catch (err) {
     console.warn("sitemap dynamic entries unavailable:", err);
   }
 
-  return [...staticPaths, ...locationPaths, ...listingPaths, ...blogPaths];
+  return [...staticPaths, ...locationPaths, ...listingPaths, ...stayPaths, ...blogPaths];
 }

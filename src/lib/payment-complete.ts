@@ -2,6 +2,10 @@ import { notifyUser } from "@/lib/profile-context";
 import { sendPaymentReceiptEmail } from "@/lib/receipt-email";
 import { settleAgreementFeePayment } from "@/lib/platform-wallet";
 import { creditWalletDeposit, settleRentPaymentWallets, settleServiceDuePayment } from "@/lib/wallet";
+import {
+  settleStayAiPayment,
+  settleStayBookingPayment,
+} from "@/lib/stay-settlement";
 import { generateReceiptNumber } from "@/lib/wallet-utils";
 import { Payment } from "@/models/Payment";
 import { Profile } from "@/models/Profile";
@@ -27,6 +31,10 @@ export async function markPaymentSuccessful(
       payment.payeeProfileId
     ) {
       await settleServiceDuePayment(payment);
+    } else if (payment.purpose === "stay_booking" && !payment.landlordWalletTxId) {
+      await settleStayBookingPayment(payment);
+    } else if (payment.purpose === "stay_ai" && !payment.platformProfileId) {
+      await settleStayAiPayment(payment);
     }
     return payment;
   }
@@ -47,6 +55,10 @@ export async function markPaymentSuccessful(
     payment.receiptPdfUrl = `${appUrl}/api/portal/payments/${payment._id}/receipt/pdf`;
   }
 
+  if (payment.purpose === "stay_booking") {
+    payment.receiptUrl = `${appUrl}/portal/bookings?receipt=${payment._id}`;
+  }
+
   await payment.save();
 
   if (payment.purpose === "wallet_deposit") {
@@ -62,7 +74,11 @@ export async function markPaymentSuccessful(
     await settleAgreementFeePayment(payment);
   } else if (payment.purpose === "service_due") {
     await settleServiceDuePayment(payment);
-  } else {
+  } else if (payment.purpose === "stay_booking") {
+    await settleStayBookingPayment(payment);
+  } else if (payment.purpose === "stay_ai") {
+    await settleStayAiPayment(payment);
+  } else if (payment.purpose === "rent") {
     await settleRentPaymentWallets(payment);
   }
 
@@ -76,7 +92,11 @@ export async function markPaymentSuccessful(
     ? await User.findById(payee.userId).select("email").lean()
     : null;
 
-  if (payer?.email) {
+  if (
+    payer?.email &&
+    payment.purpose !== "stay_booking" &&
+    payment.purpose !== "stay_ai"
+  ) {
     try {
       await sendPaymentReceiptEmail(String(payment._id), String(payment.payerUserId));
     } catch (err) {
@@ -93,7 +113,9 @@ export async function markPaymentSuccessful(
       body: isAgreement
         ? `Your agreement fee of ${payment.currency} ${payment.amount.toLocaleString()} was received. You and the landlord can each sign the agreement independently now.`
         : `Your payment of ${payment.currency} ${payment.amount.toLocaleString()} was successful.`,
-      link: payment.receiptUrl || "/portal/payments",
+      link:
+        payment.receiptUrl ||
+        (payment.purpose === "stay_booking" ? "/portal/bookings" : "/portal/payments"),
       meta: {
         paymentId: String(payment._id),
         reference: payment.providerRef,

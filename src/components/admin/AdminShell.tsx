@@ -24,6 +24,7 @@ const links: NavLink[] = [
   { href: "/admin/kyc", label: "KYC review", permission: "kyc:read" },
   { href: "/admin/exit-notices", label: "Exit / legal", permission: "legal:read" },
   { href: "/admin/listings", label: "Listings", permission: "listings:read" },
+  { href: "/admin/stays", label: "Hotels & shortlets", permission: "stays:read" },
   { href: "/admin/fraud", label: "Fraud reports", permission: "fraud:read" },
   { href: "/admin/withdrawals", label: "Withdrawals", permission: "users:read" },
   { href: "/admin/content", label: "Website & brand", permission: "content:read" },

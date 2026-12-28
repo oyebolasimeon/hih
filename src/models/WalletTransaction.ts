@@ -13,6 +13,8 @@ export type WalletTxType =
   | "withdrawal"
   | "withdrawal_refund"
   | "rent_refund"
+  | "stay_credit"
+  | "stay_ai"
   | "adjustment";
 
 export type WalletTxDirection = "in" | "out";
@@ -74,6 +76,8 @@ const WalletTransactionSchema = new Schema<IWalletTransaction>(
         "withdrawal",
         "withdrawal_refund",
         "rent_refund",
+        "stay_credit",
+        "stay_ai",
         "adjustment",
       ],
       required: true,

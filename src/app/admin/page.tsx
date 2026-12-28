@@ -23,6 +23,12 @@ const cards = [
     permission: "listings:read" as const,
   },
   {
+    href: "/admin/stays",
+    title: "Hotels & shortlets",
+    description: "Create stay accounts, set commission, and review payout changes.",
+    permission: "stays:read" as const,
+  },
+  {
     href: "/admin/content",
     title: "Website content",
     description: "Manage marketing site content and auth backgrounds.",

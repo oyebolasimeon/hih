@@ -96,6 +96,11 @@ export async function resolveAdminAccess(
     role,
     admin.permissions as Permission[]
   );
+  if (role === "ops_kyc") {
+    for (const permission of ["stays:read", "stays:write"] as Permission[]) {
+      if (!permissions.includes(permission)) permissions.push(permission);
+    }
+  }
 
   return {
     isAdmin: true,

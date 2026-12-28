@@ -61,6 +61,8 @@ function purposeLabel(purpose?: string | null) {
   if (purpose === "agreement_fee") return "Agreement & legal fee";
   if (purpose === "wallet_deposit") return "Wallet deposit";
   if (purpose === "rent") return "Rent payment";
+  if (purpose === "stay_booking") return "Hotel / shortlet booking";
+  if (purpose === "stay_ai") return "Stay AI support subscription";
   return purpose.replace(/_/g, " ");
 }
 

@@ -11,6 +11,7 @@ const navLinks = [
   { href: "/how-it-works", label: "How it works" },
   { href: "/property-management", label: "For landlords" },
   { href: "/listings", label: "Listings" },
+  { href: "/stays", label: "Stays" },
   { href: "/pricing", label: "Pricing" },
   { href: "/waitlist", label: "Waitlist" },
   { href: "/about", label: "About" },

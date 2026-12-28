@@ -27,6 +27,8 @@ export const PORTAL_NAV_LINKS: PortalNavLink[] = [
     label: "Search",
     forTypes: ["student", "tenant"],
   },
+  { href: "/portal/bookings", label: "My bookings" },
+  { href: "/portal/stays", label: "Stays" },
   {
     href: "/portal/listings",
     label: "My Properties",
