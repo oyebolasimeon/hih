@@ -142,7 +142,8 @@ The owner has every permission on the main account and all subsidiaries.
 - Street address  
 - Location / area  
 - Landmark  
-- State  
+- Country (Nigeria by default; more countries can be added to the same list)  
+- State / region, chosen from the selected country’s list  
 - Local government  
 - Current location: latitude + longitude  
 - Location can be **updated to the device’s current location** and **edited** afterwards  

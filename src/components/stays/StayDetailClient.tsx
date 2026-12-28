@@ -20,6 +20,7 @@ type Stay = {
     address?: string;
     location?: string;
     landmark?: string;
+    country?: string;
     state?: string;
     lga?: string;
     lat?: number;
@@ -212,7 +213,7 @@ export default function StayDetailClient({ stayId }: { stayId: string }) {
             : "No guest reviews yet"}
         </p>
         <p className="mt-2 text-sm text-muted">
-          {[stay.location.address, stay.location.location, stay.location.landmark, stay.location.lga, stay.location.state]
+          {[stay.location.address, stay.location.location, stay.location.landmark, stay.location.lga, stay.location.state, stay.location.country]
             .filter(Boolean)
             .join(" · ")}
         </p>

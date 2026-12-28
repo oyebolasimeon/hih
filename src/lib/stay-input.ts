@@ -4,6 +4,7 @@ export const stayLocationSchema = z.object({
   address: z.string().trim().max(240).optional(),
   location: z.string().trim().max(160).optional(),
   landmark: z.string().trim().max(160).optional(),
+  country: z.string().trim().max(80).optional(),
   state: z.string().trim().max(80).optional(),
   lga: z.string().trim().max(80).optional(),
   lat: z.number().min(-90).max(90).optional().nullable(),

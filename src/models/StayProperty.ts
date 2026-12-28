@@ -19,6 +19,7 @@ export interface IStayLocation {
   address: string;
   location: string;
   landmark: string;
+  country: string;
   state: string;
   lga: string;
   lat?: number;
@@ -120,6 +121,7 @@ const StayLocationSchema = new Schema<IStayLocation>(
     address: { type: String, default: "", trim: true },
     location: { type: String, default: "", trim: true },
     landmark: { type: String, default: "", trim: true },
+    country: { type: String, default: "Nigeria", trim: true },
     state: { type: String, default: "", trim: true },
     lga: { type: String, default: "", trim: true },
     lat: { type: Number },

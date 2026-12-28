@@ -4,6 +4,13 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import EmptyState from "@/components/ui/EmptyState";
 import Select from "@/components/ui/Select";
+import {
+  DEFAULT_STAY_COUNTRY,
+  stayCountryOptions,
+  stayRegionLabel,
+  stayRegionOptions,
+  stayRegionPlural,
+} from "@/lib/geo";
 
 type StayCard = {
   id: string;
@@ -11,7 +18,13 @@ type StayCard = {
   name: string;
   description: string;
   images: { url: string }[];
-  location: { location?: string; state?: string; lga?: string; landmark?: string };
+  location: {
+    location?: string;
+    country?: string;
+    state?: string;
+    lga?: string;
+    landmark?: string;
+  };
   fromPrice?: number | null;
   nightlyAmount?: number | null;
   ratingAverage?: number;
@@ -25,14 +38,17 @@ function naira(amount?: number | null) {
 
 export default function StaysBrowseClient() {
   const [kind, setKind] = useState("");
+  const [country, setCountry] = useState(DEFAULT_STAY_COUNTRY);
   const [state, setState] = useState("");
   const [q, setQ] = useState("");
   const [stays, setStays] = useState<StayCard[]>([]);
   const [loading, setLoading] = useState(true);
+  const regionLabel = stayRegionLabel(country);
 
   useEffect(() => {
     const params = new URLSearchParams();
     if (kind) params.set("kind", kind);
+    if (country) params.set("country", country);
     if (state) params.set("state", state);
     if (q) params.set("q", q);
     setLoading(true);
@@ -40,11 +56,11 @@ export default function StaysBrowseClient() {
       .then((res) => res.json())
       .then((data) => setStays(data.stays || []))
       .finally(() => setLoading(false));
-  }, [kind, state, q]);
+  }, [kind, country, state, q]);
 
   return (
     <div className="space-y-6">
-      <div className="grid gap-3 sm:grid-cols-3">
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <Select
           value={kind}
           onChange={setKind}
@@ -54,11 +70,20 @@ export default function StaysBrowseClient() {
             { value: "shortlet", label: "Shortlets" },
           ]}
         />
-        <input
-          className="app-input"
-          placeholder="State"
+        <Select
+          value={country}
+          onChange={(next) => {
+            setCountry(next);
+            setState("");
+          }}
+          options={stayCountryOptions()}
+          placeholder="Country"
+        />
+        <Select
           value={state}
-          onChange={(e) => setState(e.target.value)}
+          onChange={setState}
+          options={[{ value: "", label: `All ${stayRegionPlural(country)}` }, ...stayRegionOptions(country)]}
+          placeholder={regionLabel}
         />
         <input
           className="app-input"
@@ -95,7 +120,12 @@ export default function StaysBrowseClient() {
                 </p>
                 <h2 className="mt-1 font-display text-xl font-semibold">{stay.name}</h2>
                 <p className="mt-1 text-sm text-muted">
-                  {[stay.location?.location, stay.location?.lga, stay.location?.state]
+                  {[
+                    stay.location?.location,
+                    stay.location?.lga,
+                    stay.location?.state,
+                    stay.location?.country,
+                  ]
                     .filter(Boolean)
                     .join(", ")}
                 </p>

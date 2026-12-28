@@ -6,6 +6,12 @@ import EmptyState from "@/components/ui/EmptyState";
 import DateField from "@/components/ui/DateField";
 import Select from "@/components/ui/Select";
 import { STAY_PERMISSIONS } from "@/lib/stay-permissions";
+import {
+  DEFAULT_STAY_COUNTRY,
+  stayCountryOptions,
+  stayRegionLabel,
+  stayRegionOptions,
+} from "@/lib/geo";
 
 type Stay = {
   id: string;
@@ -20,6 +26,7 @@ type Stay = {
     address?: string;
     location?: string;
     landmark?: string;
+    country?: string;
     state?: string;
     lga?: string;
     lat?: number;
@@ -329,7 +336,23 @@ function StayDetailsForm({
         <input className="app-input" value={form.location.address || ""} placeholder="Address" onChange={(e) => setForm({ ...form, location: { ...form.location, address: e.target.value } })} />
         <input className="app-input" value={form.location.location || ""} placeholder="Location / area" onChange={(e) => setForm({ ...form, location: { ...form.location, location: e.target.value } })} />
         <input className="app-input" value={form.location.landmark || ""} placeholder="Landmark" onChange={(e) => setForm({ ...form, location: { ...form.location, landmark: e.target.value } })} />
-        <input className="app-input" value={form.location.state || ""} placeholder="State" onChange={(e) => setForm({ ...form, location: { ...form.location, state: e.target.value } })} />
+        <Select
+          value={form.location.country || DEFAULT_STAY_COUNTRY}
+          onChange={(country) =>
+            setForm({
+              ...form,
+              location: { ...form.location, country, state: "" },
+            })
+          }
+          options={stayCountryOptions()}
+          placeholder="Country"
+        />
+        <Select
+          value={form.location.state || ""}
+          onChange={(state) => setForm({ ...form, location: { ...form.location, state } })}
+          options={stayRegionOptions(form.location.country || DEFAULT_STAY_COUNTRY, form.location.state)}
+          placeholder={stayRegionLabel(form.location.country || DEFAULT_STAY_COUNTRY)}
+        />
         <input className="app-input" value={form.location.lga || ""} placeholder="Local government" onChange={(e) => setForm({ ...form, location: { ...form.location, lga: e.target.value } })} />
         <input className="app-input" value={form.location.lat ?? ""} placeholder="Latitude" onChange={(e) => setForm({ ...form, location: { ...form.location, lat: Number(e.target.value) } })} />
         <input className="app-input" value={form.location.lng ?? ""} placeholder="Longitude" onChange={(e) => setForm({ ...form, location: { ...form.location, lng: Number(e.target.value) } })} />

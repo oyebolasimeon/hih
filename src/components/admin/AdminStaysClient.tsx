@@ -4,6 +4,12 @@ import { useEffect, useState } from "react";
 import Select from "@/components/ui/Select";
 import { useSession } from "next-auth/react";
 import { hasPermission } from "@/lib/rbac";
+import {
+  DEFAULT_STAY_COUNTRY,
+  stayCountryOptions,
+  stayRegionLabel,
+  stayRegionOptions,
+} from "@/lib/geo";
 
 type Stay = {
   id: string;
@@ -131,6 +137,7 @@ export default function AdminStaysClient() {
     ownerEmail: "",
     kind: "hotel",
     name: "",
+    country: DEFAULT_STAY_COUNTRY,
     state: "",
     lga: "",
     address: "",
@@ -303,7 +310,18 @@ export default function AdminStaysClient() {
           />
           <input className="app-input" placeholder="Stay name" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
           <input className="app-input" placeholder="Address" value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} />
-          <input className="app-input" placeholder="State" value={form.state} onChange={(e) => setForm({ ...form, state: e.target.value })} />
+          <Select
+            value={form.country}
+            onChange={(country) => setForm({ ...form, country, state: "" })}
+            options={stayCountryOptions()}
+            placeholder="Country"
+          />
+          <Select
+            value={form.state}
+            onChange={(state) => setForm({ ...form, state })}
+            options={stayRegionOptions(form.country)}
+            placeholder={stayRegionLabel(form.country)}
+          />
           <input className="app-input" placeholder="LGA" value={form.lga} onChange={(e) => setForm({ ...form, lga: e.target.value })} />
           <Select
             value={form.feeMode}

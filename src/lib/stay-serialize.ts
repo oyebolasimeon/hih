@@ -1,4 +1,5 @@
 import { directionsUrl, stayAiIsActive } from "@/lib/stay-fees";
+import { DEFAULT_STAY_COUNTRY } from "@/lib/geo";
 import type { IStayProperty } from "@/models/StayProperty";
 import type { IStayUnit } from "@/models/StayUnit";
 import type { IStayBooking } from "@/models/StayBooking";
@@ -12,6 +13,7 @@ export function serializeStayProperty(
     property.location?.location,
     property.location?.lga,
     property.location?.state,
+    property.location?.country || DEFAULT_STAY_COUNTRY,
   ]
     .filter(Boolean)
     .join(", ");
@@ -28,7 +30,10 @@ export function serializeStayProperty(
     parentId: property.parentId ? String(property.parentId) : null,
     ownerUserId: String(property.ownerUserId),
     ownerProfileId: String(property.ownerProfileId),
-    location: property.location,
+    location: {
+      ...(property.location || {}),
+      country: property.location?.country || DEFAULT_STAY_COUNTRY,
+    },
     images: property.images || [],
     logoUrl: property.logoUrl || property.images?.[0]?.url || "",
     amenities: property.amenities || [],
