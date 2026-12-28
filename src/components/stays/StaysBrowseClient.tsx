@@ -89,51 +89,57 @@ export default function StaysBrowseClient() {
 
   return (
     <div className="space-y-6">
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <Select
-          value={kind}
-          onChange={setKind}
-          options={[
-            { value: "", label: "Hotels and shortlets" },
-            { value: "hotel", label: "Hotels" },
-            { value: "shortlet", label: "Shortlets" },
-          ]}
-        />
-        <Select
-          value={country}
-          onChange={(next) => {
-            setCountry(next);
-            setState("");
-          }}
-          options={stayCountryOptions()}
-          placeholder="Country"
-        />
-        <Select
-          value={state}
-          onChange={setState}
-          options={[{ value: "", label: `All ${stayRegionPlural(country)}` }, ...stayRegionOptions(country)]}
-          placeholder={regionLabel}
-        />
-        <input
-          className="app-input"
-          placeholder="Search name, area, landmark"
-          value={q}
-          onChange={(e) => setQ(e.target.value)}
-        />
-      </div>
-      <div className="flex flex-wrap items-center gap-3">
-        <button type="button" className="app-btn-secondary" onClick={requestLocation}>
-          {locating ? "Finding your location…" : origin ? "Location on" : "Use my current location"}
-        </button>
-        <p className="text-sm text-muted">
-          {origin
-            ? "Each stay shows how far it is from you, with directions from your current location."
-            : "Share your location to see distance and directions to each stay."}
-        </p>
+      <div className="app-card space-y-4 p-4 shadow-[0_18px_40px_color-mix(in_srgb,var(--navy)_18%,transparent)] sm:p-5">
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <Select
+            value={kind}
+            onChange={setKind}
+            options={[
+              { value: "", label: "Hotels and shortlets" },
+              { value: "hotel", label: "Hotels" },
+              { value: "shortlet", label: "Shortlets" },
+            ]}
+          />
+          <Select
+            value={country}
+            onChange={(next) => {
+              setCountry(next);
+              setState("");
+            }}
+            options={stayCountryOptions()}
+            placeholder="Country"
+          />
+          <Select
+            value={state}
+            onChange={setState}
+            options={[{ value: "", label: `All ${stayRegionPlural(country)}` }, ...stayRegionOptions(country)]}
+            placeholder={regionLabel}
+          />
+          <input
+            className="app-input"
+            placeholder="Search name, area, landmark"
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+          />
+        </div>
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-sm text-muted">
+            {origin
+              ? "Each stay shows how far it is from you, with directions from your current location."
+              : "Share your location to see distance and directions to each stay."}
+          </p>
+          <button type="button" className="app-btn app-btn-secondary shrink-0" onClick={requestLocation}>
+            {locating ? "Finding your location…" : origin ? "Location on" : "Use my current location"}
+          </button>
+        </div>
       </div>
 
       {loading ? (
-        <p className="text-sm text-muted">Loading stays…</p>
+        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          {[0, 1, 2].map((item) => (
+            <div key={item} className="app-card h-80 animate-pulse bg-surface-dark/40" />
+          ))}
+        </div>
       ) : stays.length === 0 ? (
         <EmptyState
           title="No stays published yet"
@@ -168,59 +174,68 @@ export default function StaysBrowseClient() {
               origin,
             });
             return (
-            <div key={stay.id} className="app-card overflow-hidden">
-            <Link href={`/stays/${stay.id}`} className="block">
-              <div className="h-44 bg-navy/10">
-                {stay.images?.[0]?.url ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    src={stay.images[0].url}
-                    alt={stay.name}
-                    className="h-full w-full object-cover"
-                  />
-                ) : null}
-              </div>
-              <div className="p-4">
-                <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-teal">
-                  {stay.kind}
-                </p>
-                <h2 className="mt-1 font-display text-xl font-semibold">{stay.name}</h2>
-                <p className="mt-1 text-sm text-muted">
-                  {[
-                    stay.location?.location,
-                    stay.location?.lga,
-                    stay.location?.state,
-                    stay.location?.country,
-                  ]
-                    .filter(Boolean)
-                    .join(", ")}
-                </p>
-                <p className="mt-2 text-sm">
-                  {stay.ratingCount
-                    ? `${stay.ratingAverage?.toFixed(1)} / 5 · ${stay.ratingCount} review${stay.ratingCount === 1 ? "" : "s"}`
-                    : "No reviews yet"}
-                </p>
-                <p className="mt-3 text-sm font-semibold">
-                  {naira(stay.fromPrice ?? stay.nightlyAmount)}
-                </p>
-                {distanceLabel ? (
-                  <p className="mt-1 text-sm text-muted">{distanceLabel} from you</p>
-                ) : null}
-              </div>
-            </Link>
-            {directionsHref ? (
-              <div className="border-t border-sand px-4 py-3">
-                <a
-                  href={directionsHref}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="text-sm font-semibold text-teal"
-                >
-                  Directions from my location
-                </a>
-              </div>
-            ) : null}
-            </div>
+              <article key={stay.id} className="app-card app-card-interactive overflow-hidden">
+                <Link href={`/stays/${stay.id}`} className="block">
+                  <div className="relative h-52 bg-navy">
+                    {stay.images?.[0]?.url ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={stay.images[0].url}
+                        alt={stay.name}
+                        className="h-full w-full object-cover"
+                      />
+                    ) : (
+                      <div className="flex h-full items-end bg-gradient-to-br from-navy via-navy-deep to-teal/30 p-4">
+                        <p className="font-display text-2xl text-sand">{stay.name}</p>
+                      </div>
+                    )}
+                    <span className="absolute left-3 top-3 rounded-full bg-navy/80 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.12em] text-teal">
+                      {stay.kind}
+                    </span>
+                    <span className="absolute bottom-3 right-3 rounded-full bg-navy/85 px-3 py-1 text-xs font-semibold text-sand">
+                      {naira(stay.fromPrice ?? stay.nightlyAmount)}
+                    </span>
+                  </div>
+                  <div className="space-y-2 p-4">
+                    <h2 className="font-display text-xl font-semibold">{stay.name}</h2>
+                    <p className="text-sm text-muted">
+                      {[
+                        stay.location?.location,
+                        stay.location?.lga,
+                        stay.location?.state,
+                        stay.location?.country,
+                      ]
+                        .filter(Boolean)
+                        .join(", ")}
+                    </p>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="stay-chip">
+                        {stay.ratingCount
+                          ? `${stay.ratingAverage?.toFixed(1)} / 5 · ${stay.ratingCount} review${stay.ratingCount === 1 ? "" : "s"}`
+                          : "New stay"}
+                      </span>
+                      {distanceLabel ? <span className="stay-chip">{distanceLabel} from you</span> : null}
+                    </div>
+                  </div>
+                </Link>
+                <div className="grid grid-cols-2 gap-2 border-t border-border p-4">
+                  <Link href={`/stays/${stay.id}`} className="app-btn app-btn-primary w-full">
+                    View stay
+                  </Link>
+                  {directionsHref ? (
+                    <a
+                      href={directionsHref}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="app-btn app-btn-secondary w-full"
+                    >
+                      Directions
+                    </a>
+                  ) : (
+                    <span />
+                  )}
+                </div>
+              </article>
             );
           })}
         </div>

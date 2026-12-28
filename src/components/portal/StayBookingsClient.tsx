@@ -132,7 +132,7 @@ export default function StayBookingsClient() {
               </div>
             </div>
             {receipt.receiptPdfUrl ? (
-              <a href={receipt.receiptPdfUrl} className="app-btn-primary">
+              <a href={receipt.receiptPdfUrl} className="app-btn app-btn-primary">
                 Download PDF
               </a>
             ) : null}
@@ -181,7 +181,7 @@ export default function StayBookingsClient() {
           title="No stay bookings yet"
           description="Browse hotels and shortlets, pick dates, and pay to confirm a stay."
         >
-          <Link href="/stays" className="app-btn-primary">
+          <Link href="/stays" className="app-btn app-btn-primary">
             Browse stays
           </Link>
         </EmptyState>
@@ -208,18 +208,18 @@ export default function StayBookingsClient() {
               <div className="flex flex-wrap gap-2">
                 {booking.paymentId ? (
                   <>
-                    <Link href={`/portal/bookings?receipt=${booking.paymentId}`} className="app-btn-secondary">
+                    <Link href={`/portal/bookings?receipt=${booking.paymentId}`} className="app-btn app-btn-secondary">
                       View receipt
                     </Link>
                     <a
                       href={`/api/portal/payments/${booking.paymentId}/receipt/pdf`}
-                      className="app-btn-secondary"
+                      className="app-btn app-btn-secondary"
                     >
                       Download PDF
                     </a>
                   </>
                 ) : null}
-                <Link href={`/stays/${booking.propertyId}`} className="app-btn-primary">
+                <Link href={`/stays/${booking.propertyId}`} className="app-btn app-btn-primary">
                   Book again
                 </Link>
               </div>

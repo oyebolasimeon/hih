@@ -356,7 +356,7 @@ function StayDetailsForm({
         <input className="app-input" value={form.location.lga || ""} placeholder="Local government" onChange={(e) => setForm({ ...form, location: { ...form.location, lga: e.target.value } })} />
         <input className="app-input" value={form.location.lat ?? ""} placeholder="Latitude" onChange={(e) => setForm({ ...form, location: { ...form.location, lat: Number(e.target.value) } })} />
         <input className="app-input" value={form.location.lng ?? ""} placeholder="Longitude" onChange={(e) => setForm({ ...form, location: { ...form.location, lng: Number(e.target.value) } })} />
-        <button type="button" className="app-btn-secondary" onClick={useCurrentLocation}>
+        <button type="button" className="app-btn app-btn-secondary" onClick={useCurrentLocation}>
           Update to current location
         </button>
         <textarea className="app-input sm:col-span-2 min-h-24" value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} placeholder="Description" />
@@ -413,7 +413,7 @@ function StayDetailsForm({
             <img key={image.url} src={image.url} alt="" className="h-16 w-16 rounded-sm object-cover" />
           ))}
         </div>
-        <button type="button" className="app-btn-primary" onClick={save}>
+        <button type="button" className="app-btn app-btn-primary" onClick={save}>
           Save details
         </button>
       </div>
@@ -436,7 +436,7 @@ function StayDetailsForm({
                 { value: "shortlet", label: "Shortlet" },
               ]}
             />
-            <button type="button" className="app-btn-secondary" onClick={createSubsidiary}>
+            <button type="button" className="app-btn app-btn-secondary" onClick={createSubsidiary}>
               Add subsidiary
             </button>
           </div>
@@ -494,7 +494,7 @@ function RoomsPanel({
         <input className="app-input" value={services} onChange={(e) => setServices(e.target.value)} placeholder="Services rendered, comma separated" />
         <input className="app-input" value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Room description" />
         <textarea className="app-input sm:col-span-2 min-h-16" value={rules} onChange={(e) => setRules(e.target.value)} placeholder="Room rules" />
-        <button type="button" className="app-btn-primary" onClick={addRoom}>
+        <button type="button" className="app-btn app-btn-primary" onClick={addRoom}>
           Add room
         </button>
       </div>
@@ -550,7 +550,7 @@ function CalendarPanel({ stay, units }: { stay: Stay; units: Unit[] }) {
       <div className="grid gap-2 sm:grid-cols-3">
         <DateField label="Block from" value={startDate} onChange={setStartDate} />
         <DateField label="Block until" value={endDate} onChange={setEndDate} />
-        <button type="button" className="app-btn-secondary self-end" onClick={block}>
+        <button type="button" className="app-btn app-btn-secondary self-end" onClick={block}>
           Block dates
         </button>
       </div>
@@ -654,10 +654,10 @@ function BookingsPanel({ stayId }: { stayId: string }) {
               <textarea className="app-input min-h-20" value={itemsText} onChange={(e) => setItemsText(e.target.value)} />
               <input className="app-input" placeholder="Host full name to sign" value={signedName} onChange={(e) => setSignedName(e.target.value)} />
               <div className="flex flex-wrap gap-2">
-                <button type="button" className="app-btn-secondary" onClick={() => saveInventory(String(row.id), "check_in")}>
+                <button type="button" className="app-btn app-btn-secondary" onClick={() => saveInventory(String(row.id), "check_in")}>
                   Sign check-in inventory
                 </button>
-                <button type="button" className="app-btn-secondary" onClick={() => saveInventory(String(row.id), "check_out")}>
+                <button type="button" className="app-btn app-btn-secondary" onClick={() => saveInventory(String(row.id), "check_out")}>
                   Sign check-out inventory
                 </button>
               </div>
@@ -665,20 +665,20 @@ function BookingsPanel({ stayId }: { stayId: string }) {
                 <div className="space-y-2">
                   <textarea className="app-input min-h-16" placeholder="Caution note" value={note} onChange={(e) => setNote(e.target.value)} />
                   <div className="flex flex-wrap gap-2">
-                    <button type="button" className="app-btn-primary" onClick={() => cautionAction(String(row.id), "mark_eligible")}>
+                    <button type="button" className="app-btn app-btn-primary" onClick={() => cautionAction(String(row.id), "mark_eligible")}>
                       Mark eligible for full refund
                     </button>
-                    <button type="button" className="app-btn-secondary" onClick={() => cautionAction(String(row.id), "open_dispute")}>
+                    <button type="button" className="app-btn app-btn-secondary" onClick={() => cautionAction(String(row.id), "open_dispute")}>
                       Not eligible · open dispute
                     </button>
                     <input className="app-input w-24" value={percent} onChange={(e) => setPercent(e.target.value)} />
-                    <button type="button" className="app-btn-secondary" onClick={() => cautionAction(String(row.id), "propose_percent", { percent: Number(percent) })}>
+                    <button type="button" className="app-btn app-btn-secondary" onClick={() => cautionAction(String(row.id), "propose_percent", { percent: Number(percent) })}>
                       Propose refund %
                     </button>
-                    <button type="button" className="app-btn-secondary" onClick={() => cautionAction(String(row.id), "consent")}>
+                    <button type="button" className="app-btn app-btn-secondary" onClick={() => cautionAction(String(row.id), "consent")}>
                       Consent
                     </button>
-                    <button type="button" className="app-btn-secondary" onClick={() => cautionAction(String(row.id), "escalate")}>
+                    <button type="button" className="app-btn app-btn-secondary" onClick={() => cautionAction(String(row.id), "escalate")}>
                       Escalate to HIH
                     </button>
                     <input type="file" accept="image/*" onChange={(e) => e.target.files?.[0] && uploadEvidence(String(row.id), e.target.files[0])} />
@@ -765,7 +765,7 @@ function LedgerPanel({ stayId }: { stayId: string }) {
         <p>Output VAT ₦{Number(data.vatReturn?.outputVat || 0).toLocaleString()}</p>
         <p>Net VAT payable ₦{Number(data.vatReturn?.netVatPayable || 0).toLocaleString()}</p>
         <p>Status: {data.vatReturn?.status || "draft"}</p>
-        <button type="button" className="app-btn-primary mt-2" onClick={fileVat}>
+        <button type="button" className="app-btn app-btn-primary mt-2" onClick={fileVat}>
           File VAT return
         </button>
       </div>
@@ -822,7 +822,7 @@ function ChatPanel({ stayId }: { stayId: string }) {
         {guestUserId ? (
           <>
             <textarea className="app-input mt-3 min-h-20" value={body} onChange={(e) => setBody(e.target.value)} />
-            <button type="button" className="app-btn-primary mt-2" onClick={reply}>
+            <button type="button" className="app-btn app-btn-primary mt-2" onClick={reply}>
               Reply
             </button>
           </>
@@ -876,7 +876,7 @@ function TeamPanel({ stay, subsidiaries }: { stay: Stay; subsidiaries: Stay[] })
           onChange={setPropertyId}
           options={options.map((row) => ({ value: row.id, label: row.name }))}
         />
-        <button type="button" className="app-btn-primary" onClick={invite}>
+        <button type="button" className="app-btn app-btn-primary" onClick={invite}>
           Invite
         </button>
       </div>
@@ -1111,7 +1111,7 @@ function ChannelsPanel({
                     )
                   }
                 />
-                <button type="button" className="app-btn-secondary" onClick={() => sync(row.key)}>
+                <button type="button" className="app-btn app-btn-secondary" onClick={() => sync(row.key)}>
                   Sync calendar
                 </button>
                 <p className="text-xs text-muted self-center">
@@ -1121,7 +1121,7 @@ function ChannelsPanel({
             ) : null}
           </div>
         ))}
-        <button type="button" className="app-btn-primary" onClick={save}>
+        <button type="button" className="app-btn app-btn-primary" onClick={save}>
           Save channels
         </button>
       </div>
@@ -1145,7 +1145,7 @@ function ChannelsPanel({
         <input className="app-input" value={reservationId} onChange={(e) => setReservationId(e.target.value)} placeholder="Channel reservation ID" />
         <DateField label="Check-in" value={checkIn} onChange={setCheckIn} />
         <DateField label="Check-out" value={checkOut} onChange={setCheckOut} />
-        <button type="button" className="app-btn-primary" onClick={addBooking}>
+        <button type="button" className="app-btn app-btn-primary" onClick={addBooking}>
           Lock dates for this booking
         </button>
       </div>
@@ -1160,7 +1160,7 @@ function ChannelsPanel({
               {String(row.checkOut).slice(0, 10)} · {String(row.status)}
             </p>
             {row.status !== "cancelled" ? (
-              <button type="button" className="app-btn-secondary" onClick={() => cancelBooking(String(row.id))}>
+              <button type="button" className="app-btn app-btn-secondary" onClick={() => cancelBooking(String(row.id))}>
                 Cancel
               </button>
             ) : null}
@@ -1234,20 +1234,20 @@ function WalletPanel({ stay }: { stay: Stay }) {
         />
         <input className="app-input" value={accountNumber} onChange={(e) => setAccountNumber(e.target.value)} placeholder="Account number" />
         <input className="app-input" value={accountName} onChange={(e) => setAccountName(e.target.value)} placeholder="Account name" />
-        <button type="button" className="app-btn-secondary" onClick={submitBank}>
+        <button type="button" className="app-btn app-btn-secondary" onClick={submitBank}>
           Submit bank for review
         </button>
       </div>
       <div className="app-card grid gap-2 p-4 sm:grid-cols-2">
         <input className="app-input" value={legalName} onChange={(e) => setLegalName(e.target.value)} placeholder="Legal business name" />
         <input className="app-input" value={cacNumber} onChange={(e) => setCacNumber(e.target.value)} placeholder="CAC number" />
-        <button type="button" className="app-btn-secondary" onClick={submitBusiness}>
+        <button type="button" className="app-btn app-btn-secondary" onClick={submitBusiness}>
           Submit business info for review
         </button>
       </div>
       <div className="app-card grid gap-2 p-4 sm:grid-cols-2">
         <input className="app-input" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="Withdraw amount" />
-        <button type="button" className="app-btn-primary" onClick={withdraw}>
+        <button type="button" className="app-btn app-btn-primary" onClick={withdraw}>
           Withdraw to saved bank
         </button>
       </div>
@@ -1277,7 +1277,7 @@ function AiPanel({ stayId }: { stayId: string }) {
           : "AI guest support is not active."}
       </p>
       <p className="mt-2 text-sm text-muted">Monthly fee: ₦{info.monthlyFee.toLocaleString()}</p>
-      <button type="button" className="app-btn-primary mt-3" onClick={subscribe}>
+      <button type="button" className="app-btn app-btn-primary mt-3" onClick={subscribe}>
         Subscribe / renew AI support
       </button>
     </div>

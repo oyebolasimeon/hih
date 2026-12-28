@@ -253,39 +253,66 @@ button.app-card:hover {
   box-shadow: 0 0 0 1px color-mix(in srgb, var(--teal) 40%, transparent);
 }
 
-.app-btn {
+.app-btn,
+.app-btn-primary,
+.app-btn-secondary,
+.app-btn-danger {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
-  border-radius: 0.25rem;
-  padding: 0.625rem 1rem;
+  border-radius: 0.5rem;
+  padding: 0.7rem 1.1rem;
   font-size: 0.875rem;
   font-weight: 600;
+  line-height: 1.2;
   font-family: var(--font-sans), system-ui, sans-serif;
+  white-space: nowrap;
+  cursor: pointer;
+  text-decoration: none;
   transition:
     background-color 0.2s ease,
+    border-color 0.2s ease,
+    color 0.2s ease,
     opacity 0.15s ease,
     transform 0.2s cubic-bezier(0.22, 1, 0.36, 1),
     box-shadow 0.2s ease;
 }
 
-.app-btn:hover:not(:disabled) {
+.app-btn:hover:not(:disabled),
+.app-btn-primary:hover:not(:disabled),
+.app-btn-secondary:hover:not(:disabled),
+.app-btn-danger:hover:not(:disabled) {
   transform: translateY(-1px);
 }
 
-.app-btn:active:not(:disabled) {
+.app-btn:active:not(:disabled),
+.app-btn-primary:active:not(:disabled),
+.app-btn-secondary:active:not(:disabled),
+.app-btn-danger:active:not(:disabled) {
   transform: translateY(0);
+}
+
+.app-btn:disabled,
+.app-btn-primary:disabled,
+.app-btn-secondary:disabled,
+.app-btn-danger:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
 }
 
 .app-btn-primary {
   background: var(--teal);
   color: #ffffff;
+  border: 1px solid transparent;
+  box-shadow: 0 8px 18px color-mix(in srgb, var(--teal) 22%, transparent);
 }
 
 .app-btn-primary:hover:not(:disabled) {
   background: var(--teal-dark);
-  box-shadow: 0 8px 20px color-mix(in srgb, var(--teal) 28%, transparent);
+  box-shadow: 0 10px 22px color-mix(in srgb, var(--teal) 32%, transparent);
 }
 
 .app-btn-secondary {
@@ -295,13 +322,48 @@ button.app-card:hover {
 }
 
 .app-btn-secondary:hover:not(:disabled) {
-  border-color: color-mix(in srgb, var(--brand) 40%, var(--border));
+  border-color: color-mix(in srgb, var(--brand) 45%, var(--border));
+  background: color-mix(in srgb, var(--teal) 8%, var(--surface));
+}
+
+html.dark .app-btn-secondary {
+  background: color-mix(in srgb, white 8%, var(--navy));
+  border-color: color-mix(in srgb, white 20%, transparent);
+  color: var(--sand);
+}
+
+html.dark .app-btn-secondary:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--teal) 55%, transparent);
+  background: color-mix(in srgb, var(--teal) 14%, var(--navy));
 }
 
 .app-btn-danger {
   background: color-mix(in srgb, var(--danger) 12%, transparent);
   color: var(--danger);
   border: 1px solid color-mix(in srgb, var(--danger) 25%, transparent);
+}
+
+.stay-hero {
+  position: relative;
+  overflow: hidden;
+  background:
+    radial-gradient(800px 280px at 12% 0%, color-mix(in srgb, var(--teal) 28%, transparent), transparent 60%),
+    radial-gradient(640px 240px at 90% 20%, color-mix(in srgb, var(--gold) 16%, transparent), transparent 55%),
+    var(--navy);
+  color: var(--sand);
+}
+
+.stay-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--teal) 35%, transparent);
+  background: color-mix(in srgb, var(--teal) 12%, transparent);
+  padding: 0.3rem 0.7rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--teal);
 }
 
 .app-stat {
@@ -394,6 +456,9 @@ button.app-card:hover {
   a.app-card:hover,
   button.app-card:hover,
   .app-btn:hover:not(:disabled),
+  .app-btn-primary:hover:not(:disabled),
+  .app-btn-secondary:hover:not(:disabled),
+  .app-btn-danger:hover:not(:disabled),
   .site-btn:hover {
     transform: none !important;
   }

@@ -190,7 +190,7 @@ export default function StayDetailClient({ stayId }: { stayId: string }) {
         title="Stay not found"
         description="This hotel or shortlet is not published, or the link is invalid."
       >
-        <Link href="/stays" className="app-btn-primary">
+        <Link href="/stays" className="app-btn app-btn-primary">
           Back to stays
         </Link>
       </EmptyState>
@@ -198,107 +198,161 @@ export default function StayDetailClient({ stayId }: { stayId: string }) {
   }
 
   if (!stay) {
-    return <p className="text-sm text-muted">Loading stay…</p>;
+    return <div className="app-card h-72 animate-pulse bg-surface-dark/40" />;
   }
+
+  const locationLine = [
+    stay.location.address,
+    stay.location.location,
+    stay.location.landmark,
+    stay.location.lga,
+    stay.location.state,
+    stay.location.country,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+
+  const facts =
+    stay.kind === "shortlet"
+      ? [
+          { label: "Rooms", value: String(stay.roomsCount || 0) },
+          { label: "Beds", value: String(stay.beds || 0) },
+          { label: "Baths", value: String(stay.bathrooms || 0) },
+          { label: "TVs", value: String(stay.tvs || 0) },
+        ]
+      : [{ label: "Rooms", value: String(stay.totalRooms || units.length) }];
 
   return (
     <div className="space-y-8">
-      <div>
-        <p className="text-xs font-semibold uppercase tracking-[0.14em] text-teal">
-          {stay.kind}
-        </p>
-        <h1 className="mt-2 font-display text-3xl font-semibold">{stay.name}</h1>
-        <p className="mt-1 text-sm font-semibold">
-          {stay.ratingCount
-            ? `${stay.ratingAverage?.toFixed(1)} / 5 · ${stay.ratingCount} review${stay.ratingCount === 1 ? "" : "s"}`
-            : "No guest reviews yet"}
-        </p>
-        <p className="mt-2 text-sm text-muted">
-          {[stay.location.address, stay.location.location, stay.location.landmark, stay.location.lga, stay.location.state, stay.location.country]
-            .filter(Boolean)
-            .join(" · ")}
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <Link href="/stays" className="text-sm font-semibold text-teal">
+            ← Back to stays
+          </Link>
+          <p className="mt-3 text-xs font-semibold uppercase tracking-[0.14em] text-teal">
+            {stay.kind}
+          </p>
+          <h1 className="mt-2 font-display text-3xl font-semibold sm:text-4xl">{stay.name}</h1>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <span className="stay-chip">
+              {stay.ratingCount
+                ? `${stay.ratingAverage?.toFixed(1)} / 5 · ${stay.ratingCount} review${stay.ratingCount === 1 ? "" : "s"}`
+                : "No guest reviews yet"}
+            </span>
+            <span className="stay-chip">
+              Check-in {stay.checkInTime} · Check-out {stay.checkOutTime}
+            </span>
+          </div>
+          <p className="mt-3 text-sm text-muted">{locationLine}</p>
+        </div>
+        <p className="font-display text-2xl font-semibold text-teal">
+          ₦{(stay.nightlyAmount || selectedUnit?.nightlyAmount || 0).toLocaleString()}
+          <span className="ml-1 text-sm font-medium text-muted">/ night</span>
         </p>
       </div>
 
-      <StayDirections
-        name={stay.name}
-        lat={stay.location.lat}
-        lng={stay.location.lng}
-        address={[
-          stay.location.address,
-          stay.location.location,
-          stay.location.landmark,
-          stay.location.lga,
-          stay.location.state,
-          stay.location.country,
-        ]
-          .filter(Boolean)
-          .join(", ")}
-      />
-
       {stay.images?.length ? (
-        <div className="grid gap-3 sm:grid-cols-3">
-          {stay.images.slice(0, 6).map((image) => (
+        <div className="grid gap-3 overflow-hidden rounded-xl sm:grid-cols-4">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={stay.images[0].url}
+            alt={stay.name}
+            className="h-64 w-full object-cover sm:col-span-2 sm:row-span-2 sm:h-full"
+          />
+          {stay.images.slice(1, 5).map((image) => (
             // eslint-disable-next-line @next/next/no-img-element
             <img
               key={image.url}
               src={image.url}
               alt={stay.name}
-              className="h-48 w-full rounded-sm object-cover"
+              className="hidden h-40 w-full object-cover sm:block"
             />
           ))}
         </div>
-      ) : null}
+      ) : (
+        <div className="flex h-52 items-end rounded-xl bg-gradient-to-br from-navy via-navy-deep to-teal/25 p-6">
+          <p className="font-display text-3xl text-sand">{stay.name}</p>
+        </div>
+      )}
 
       <div className="grid gap-6 lg:grid-cols-[1.4fr_0.8fr]">
         <div className="space-y-5">
-          <p className="text-sm leading-relaxed">{stay.description}</p>
-          {stay.kind === "shortlet" ? (
-            <div className="app-card p-4 text-sm">
-              <p>
-                {stay.roomsCount || 0} rooms · {stay.beds || 0} beds · {stay.tvs || 0} TVs ·{" "}
-                {stay.bathrooms || 0} bathrooms
-              </p>
-              <p className="mt-1 text-muted">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            {facts.map((fact) => (
+              <div key={fact.label} className="app-card p-4">
+                <p className="text-xs uppercase tracking-[0.12em] text-muted">{fact.label}</p>
+                <p className="mt-1 font-display text-2xl font-semibold">{fact.value}</p>
+              </div>
+            ))}
+          </div>
+
+          <div className="app-card p-5">
+            <h2 className="font-display text-xl font-semibold">About this stay</h2>
+            <p className="mt-3 text-sm leading-relaxed">{stay.description}</p>
+            {stay.kind === "shortlet" ? (
+              <p className="mt-3 text-sm text-muted">
                 Light: {stay.lightAvailability || "—"} · Security: {stay.security || "—"} ·
                 Parking: {stay.parking || "—"}
               </p>
-              <p className="mt-1">Caution fee: ₦{(stay.cautionFee || 0).toLocaleString()}</p>
-            </div>
-          ) : (
-            <div className="text-sm text-muted">
-              <p>{stay.totalRooms || units.length} rooms</p>
-              {stay.cautionFee ? (
-                <p className="mt-1 text-ink">Caution fee: ₦{stay.cautionFee.toLocaleString()}</p>
-              ) : null}
-            </div>
-          )}
+            ) : null}
+            {stay.cautionFee ? (
+              <p className="mt-2 text-sm">Caution fee: ₦{stay.cautionFee.toLocaleString()}</p>
+            ) : null}
+          </div>
+
           {stay.amenities?.length ? (
-            <p className="text-sm">Amenities: {stay.amenities.join(", ")}</p>
+            <div className="app-card p-5">
+              <h2 className="font-display text-xl font-semibold">Amenities</h2>
+              <div className="mt-3 flex flex-wrap gap-2">
+                {stay.amenities.map((amenity) => (
+                  <span key={amenity} className="stay-chip">
+                    {amenity}
+                  </span>
+                ))}
+              </div>
+            </div>
           ) : null}
+
           {stay.customFields?.length ? (
-            <ul className="text-sm text-muted">
+            <ul className="app-card space-y-2 p-5 text-sm text-muted">
               {stay.customFields.map((field) => (
                 <li key={field.label}>
-                  {field.label}: {field.value}
+                  <span className="font-semibold text-foreground">{field.label}: </span>
+                  {field.value}
                 </li>
               ))}
             </ul>
           ) : null}
+
+          <StayDirections
+            name={stay.name}
+            lat={stay.location.lat}
+            lng={stay.location.lng}
+            address={[
+              stay.location.address,
+              stay.location.location,
+              stay.location.landmark,
+              stay.location.lga,
+              stay.location.state,
+              stay.location.country,
+            ]
+              .filter(Boolean)
+              .join(", ")}
+          />
+
           {stay.rules ? (
-            <div>
-              <h2 className="font-semibold">Rules and regulations</h2>
+            <div className="app-card p-5">
+              <h2 className="font-display text-xl font-semibold">Rules and regulations</h2>
               <p className="mt-2 whitespace-pre-wrap text-sm text-muted">{stay.rules}</p>
+              <p className="mt-3 text-sm text-muted">
+                Grace period {stay.graceMinutes} minutes after check-out.
+              </p>
             </div>
           ) : null}
-          <p className="text-sm text-muted">
-            Check-in {stay.checkInTime} · Check-out {stay.checkOutTime} · Grace{" "}
-            {stay.graceMinutes} minutes
-          </p>
 
           {stay.kind === "hotel" ? (
             <div className="space-y-3">
-              <h2 className="font-semibold">Rooms</h2>
+              <h2 className="font-display text-xl font-semibold">Rooms</h2>
               {units.map((unit) => (
                 <button
                   key={unit.id}
@@ -320,14 +374,14 @@ export default function StayDetailClient({ stayId }: { stayId: string }) {
             </div>
           ) : null}
 
-          <div className="app-card p-4">
-            <h2 className="font-semibold">Guest reviews</h2>
+          <div className="app-card p-5">
+            <h2 className="font-display text-xl font-semibold">Guest reviews</h2>
             {reviews.length === 0 ? (
               <p className="mt-2 text-sm text-muted">No public reviews yet.</p>
             ) : (
               <div className="mt-3 space-y-3">
                 {reviews.map((review) => (
-                  <div key={review.id}>
+                  <div key={review.id} className="rounded-lg border border-border p-3">
                     <p className="text-sm font-semibold">
                       {review.guestName} · {review.rating}/5
                     </p>
@@ -340,11 +394,11 @@ export default function StayDetailClient({ stayId }: { stayId: string }) {
             )}
           </div>
 
-          <div className="app-card p-4">
-            <h2 className="font-semibold">Ask the host</h2>
+          <div className="app-card p-5">
+            <h2 className="font-display text-xl font-semibold">Ask the host</h2>
             <div className="mt-3 max-h-56 space-y-2 overflow-y-auto text-sm">
               {messages.map((message, index) => (
-                <p key={`${message.body}-${index}`}>
+                <p key={`${message.body}-${index}`} className="rounded-lg bg-surface-dark/50 px-3 py-2">
                   <span className="font-semibold capitalize">{message.authorKind}: </span>
                   {message.body}
                 </p>
@@ -356,12 +410,22 @@ export default function StayDetailClient({ stayId }: { stayId: string }) {
               onChange={(e) => setChat(e.target.value)}
               placeholder="Ask about the stay, check-in, or facilities"
             />
-            <div className="mt-3 flex flex-wrap gap-2">
-              <button type="button" className="app-btn-primary" onClick={() => sendChat(false)} disabled={busy}>
+            <div className="mt-3 grid gap-2 sm:grid-cols-2">
+              <button
+                type="button"
+                className="app-btn app-btn-primary w-full"
+                onClick={() => sendChat(false)}
+                disabled={busy}
+              >
                 Message host
               </button>
               {stay.aiSupportActive ? (
-                <button type="button" className="app-btn-secondary" onClick={() => sendChat(true)} disabled={busy}>
+                <button
+                  type="button"
+                  className="app-btn app-btn-secondary w-full"
+                  onClick={() => sendChat(true)}
+                  disabled={busy}
+                >
                   Ask AI support
                 </button>
               ) : null}
@@ -369,37 +433,47 @@ export default function StayDetailClient({ stayId }: { stayId: string }) {
           </div>
         </div>
 
-        <aside className="app-card h-fit p-5">
-          <h2 className="font-display text-xl font-semibold">Book this stay</h2>
+        <aside className="app-card sticky top-24 h-fit space-y-4 p-5 shadow-[0_18px_40px_color-mix(in_srgb,var(--navy)_16%,transparent)]">
+          <div>
+            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-teal">
+              Reserve
+            </p>
+            <h2 className="mt-1 font-display text-2xl font-semibold">Book this stay</h2>
+          </div>
           {stay.kind === "hotel" ? (
-            <div className="mt-4">
-              <Select
-                label="Room"
-                value={unitId}
-                onChange={setUnitId}
-                options={units.map((unit) => ({
-                  value: unit.id,
-                  label: `${unit.name} · ₦${unit.nightlyAmount.toLocaleString()}`,
-                }))}
-              />
-            </div>
+            <Select
+              label="Room"
+              value={unitId}
+              onChange={setUnitId}
+              options={units.map((unit) => ({
+                value: unit.id,
+                label: `${unit.name} · ₦${unit.nightlyAmount.toLocaleString()}`,
+              }))}
+            />
           ) : (
-            <p className="mt-3 text-sm">₦{(stay.nightlyAmount || 0).toLocaleString()} / night</p>
+            <p className="text-sm font-semibold">
+              ₦{(stay.nightlyAmount || 0).toLocaleString()} / night
+            </p>
           )}
-          <div className="mt-4 space-y-3">
+          <div className="space-y-3">
             <DateField label="Check-in" value={checkIn} onChange={setCheckIn} min={todayIso()} />
-            <DateField label="Check-out" value={checkOut} onChange={setCheckOut} min={checkIn || todayIso()} />
+            <DateField
+              label="Check-out"
+              value={checkOut}
+              onChange={setCheckOut}
+              min={checkIn || todayIso()}
+            />
           </div>
           {occupied.length ? (
-            <p className="mt-3 text-xs text-muted">
+            <p className="text-xs text-muted">
               Closed nights include {occupied.slice(0, 8).join(", ")}
               {occupied.length > 8 ? "…" : ""}
             </p>
           ) : (
-            <p className="mt-3 text-xs text-muted">Calendar is open unless a date is listed as closed.</p>
+            <p className="text-xs text-muted">Calendar is open unless a date is listed as closed.</p>
           )}
           {quote ? (
-            <div className="mt-4 space-y-1 text-sm">
+            <div className="space-y-1 rounded-lg border border-border p-3 text-sm">
               <p>
                 {quote.nights} night(s) · ₦{quote.stayTotal.toLocaleString()}
               </p>
@@ -410,26 +484,21 @@ export default function StayDetailClient({ stayId }: { stayId: string }) {
                 </p>
               ) : null}
               <p className="font-semibold">Total payable: ₦{quote.grossAmount.toLocaleString()}</p>
-              {open === false ? (
-                <p className="text-red-600">Those dates are not open.</p>
-              ) : null}
+              {open === false ? <p className="text-red-600">Those dates are not open.</p> : null}
             </div>
           ) : null}
-          {error ? <p className="mt-3 text-sm text-red-600">{error}</p> : null}
+          {error ? <p className="text-sm text-red-600">{error}</p> : null}
           <button
             type="button"
-            className="app-btn-primary mt-4 w-full"
+            className="app-btn app-btn-primary w-full"
             disabled={busy || !checkIn || !checkOut || open === false}
             onClick={book}
           >
             {session?.user ? "Pay and book" : "Sign in to book"}
           </button>
           {selectedUnit?.description ? (
-            <p className="mt-3 text-xs text-muted">{selectedUnit.description}</p>
+            <p className="text-xs text-muted">{selectedUnit.description}</p>
           ) : null}
-          <Link href="/stays" className="mt-4 inline-block text-sm text-teal">
-            Back to stays
-          </Link>
         </aside>
       </div>
     </div>

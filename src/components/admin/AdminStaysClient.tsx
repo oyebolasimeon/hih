@@ -333,7 +333,7 @@ export default function AdminStaysClient() {
           />
           <input className="app-input" placeholder="Fee percent" value={form.feePercent} onChange={(e) => setForm({ ...form, feePercent: e.target.value })} />
           <input className="app-input" placeholder="Fee cap / fixed amount" value={form.feeCap} onChange={(e) => setForm({ ...form, feeCap: e.target.value })} />
-          <button type="button" className="app-btn-primary" onClick={createStay}>
+          <button type="button" className="app-btn app-btn-primary" onClick={createStay}>
             Create main stay account
           </button>
         </div>
@@ -344,7 +344,7 @@ export default function AdminStaysClient() {
         <div className="mt-3 flex gap-2">
           <input className="app-input" value={aiFee} onChange={(e) => setAiFee(e.target.value)} />
           {canWrite ? (
-            <button type="button" className="app-btn-secondary" onClick={saveAiFee}>
+            <button type="button" className="app-btn app-btn-secondary" onClick={saveAiFee}>
               Save fee
             </button>
           ) : null}
@@ -357,7 +357,7 @@ export default function AdminStaysClient() {
         <div className="mt-3 flex gap-2">
           <input className="app-input" value={vatPercent} onChange={(e) => setVatPercent(e.target.value)} />
           {canWrite ? (
-            <button type="button" className="app-btn-secondary" onClick={saveVat}>
+            <button type="button" className="app-btn app-btn-secondary" onClick={saveVat}>
               Save VAT
             </button>
           ) : null}
@@ -377,7 +377,7 @@ export default function AdminStaysClient() {
           <input className="app-input" placeholder="Guest email" value={creditEmail} onChange={(e) => setCreditEmail(e.target.value)} />
           <input className="app-input" placeholder="Amount (NGN)" value={creditAmount} onChange={(e) => setCreditAmount(e.target.value)} />
           <input className="app-input sm:col-span-2" placeholder="Reason, e.g. bad stay experience" value={creditReason} onChange={(e) => setCreditReason(e.target.value)} />
-          <button type="button" className="app-btn-primary" onClick={creditGuest}>
+          <button type="button" className="app-btn app-btn-primary" onClick={creditGuest}>
             Credit compensation
           </button>
         </div>
@@ -405,16 +405,16 @@ export default function AdminStaysClient() {
               </div>
               {canWrite && business.properties[0] ? (
                 <div className="flex flex-wrap gap-2">
-                  <button type="button" className="app-btn-secondary" onClick={() => businessAction(business.properties[0].id, "suspend_business")}>
+                  <button type="button" className="app-btn app-btn-secondary" onClick={() => businessAction(business.properties[0].id, "suspend_business")}>
                     Suspend business
                   </button>
-                  <button type="button" className="app-btn-secondary" onClick={() => businessAction(business.properties[0].id, "restore_business")}>
+                  <button type="button" className="app-btn app-btn-secondary" onClick={() => businessAction(business.properties[0].id, "restore_business")}>
                     Restore business
                   </button>
-                  <button type="button" className="app-btn-secondary" onClick={() => businessAction(business.properties[0].id, "unavailable_all")}>
+                  <button type="button" className="app-btn app-btn-secondary" onClick={() => businessAction(business.properties[0].id, "unavailable_all")}>
                     Make all unavailable
                   </button>
-                  <button type="button" className="app-btn-secondary" onClick={() => businessAction(business.properties[0].id, "available_all")}>
+                  <button type="button" className="app-btn app-btn-secondary" onClick={() => businessAction(business.properties[0].id, "available_all")}>
                     Make all available
                   </button>
                 </div>
@@ -436,16 +436,16 @@ export default function AdminStaysClient() {
                   </button>
                   {canWrite ? (
                     <div className="flex flex-wrap gap-2">
-                      <button type="button" className="app-btn-secondary" onClick={() => patchStay(stay.id, { status: "published" })}>
+                      <button type="button" className="app-btn app-btn-secondary" onClick={() => patchStay(stay.id, { status: "published" })}>
                         Publish
                       </button>
-                      <button type="button" className="app-btn-secondary" onClick={() => patchStay(stay.id, { status: "suspended", reason })}>
+                      <button type="button" className="app-btn app-btn-secondary" onClick={() => patchStay(stay.id, { status: "suspended", reason })}>
                         Suspend
                       </button>
-                      <button type="button" className="app-btn-secondary" onClick={() => patchStay(stay.id, { unavailable: true, reason })}>
+                      <button type="button" className="app-btn app-btn-secondary" onClick={() => patchStay(stay.id, { unavailable: true, reason })}>
                         Make unavailable
                       </button>
-                      <button type="button" className="app-btn-secondary" onClick={() => patchStay(stay.id, { unavailable: false })}>
+                      <button type="button" className="app-btn app-btn-secondary" onClick={() => patchStay(stay.id, { unavailable: false })}>
                         Make available
                       </button>
                     </div>
@@ -484,7 +484,7 @@ export default function AdminStaysClient() {
               <textarea className="app-input sm:col-span-2 min-h-20" value={edit.description} onChange={(e) => setEdit({ ...edit, description: e.target.value })} placeholder="Description" />
               <button
                 type="button"
-                className="app-btn-primary"
+                className="app-btn app-btn-primary"
                 onClick={() =>
                   patchStay(detail.stay.id, {
                     name: edit.name,
@@ -599,7 +599,7 @@ export default function AdminStaysClient() {
                 <div className="mt-2 flex flex-wrap gap-2">
                   <input className="app-input w-24" value={refundPercent} onChange={(e) => setRefundPercent(e.target.value)} />
                   <input className="app-input" placeholder="Decision note" value={decisionNote} onChange={(e) => setDecisionNote(e.target.value)} />
-                  <button type="button" className="app-btn-primary" onClick={() => decideCaution(row.id)}>
+                  <button type="button" className="app-btn app-btn-primary" onClick={() => decideCaution(row.id)}>
                     Decide and disburse
                   </button>
                 </div>
@@ -624,10 +624,10 @@ export default function AdminStaysClient() {
               </pre>
               {canWrite ? (
                 <div className="mt-2 flex gap-2">
-                  <button type="button" className="app-btn-primary" onClick={() => review(change.id, "approve")}>
+                  <button type="button" className="app-btn app-btn-primary" onClick={() => review(change.id, "approve")}>
                     Approve
                   </button>
-                  <button type="button" className="app-btn-secondary" onClick={() => review(change.id, "reject")}>
+                  <button type="button" className="app-btn app-btn-secondary" onClick={() => review(change.id, "reject")}>
                     Reject
                   </button>
                 </div>

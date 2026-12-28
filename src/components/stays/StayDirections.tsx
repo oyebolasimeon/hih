@@ -20,6 +20,34 @@ type RouteInfo = {
   mode: "driving" | "straight";
 };
 
+function PinIcon() {
+  return (
+    <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+      <path d="M12 21s7-5.4 7-11a7 7 0 1 0-14 0c0 5.6 7 11 7 11z" />
+      <circle cx="12" cy="10" r="2.5" />
+    </svg>
+  );
+}
+
+function RouteIcon() {
+  return (
+    <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+      <circle cx="6" cy="6" r="2.5" />
+      <circle cx="18" cy="18" r="2.5" />
+      <path d="M8.5 7.5c4 0 3 9 7 9" />
+    </svg>
+  );
+}
+
+function MapIcon() {
+  return (
+    <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+      <path d="M9 4 3 6.5v13L9 17l6 2.5 6-2.5v-13L15 6.5 9 4z" />
+      <path d="M9 4v13M15 6.5v13" />
+    </svg>
+  );
+}
+
 export default function StayDirections({
   name,
   lat,
@@ -108,31 +136,53 @@ export default function StayDirections({
 
   return (
     <section className="app-card overflow-hidden">
-      <div className="space-y-2 p-4">
-        <h2 className="font-semibold">Map and directions</h2>
-        <p className="text-sm text-muted">
-          Directions start from your current location and go to {name}.
-        </p>
-        {route ? (
-          <p className="text-sm font-semibold">
-            {route.distanceLabel} away
-            {route.durationLabel ? ` · about ${route.durationLabel} drive` : ""}
-            {route.mode === "driving" && route.straightDistanceLabel
-              ? ` · ${route.straightDistanceLabel} straight line`
-              : ""}
+      <div className="space-y-4 p-5 sm:p-6">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-teal">
+              Getting there
+            </p>
+            <h2 className="mt-1 font-display text-2xl font-semibold">Map and directions</h2>
+            <p className="mt-2 max-w-xl text-sm text-muted">
+              Directions start from your current location and go to {name}.
+            </p>
+          </div>
+          {route ? (
+            <div className="flex flex-wrap gap-2">
+              <span className="stay-chip">{route.distanceLabel} away</span>
+              {route.durationLabel ? (
+                <span className="stay-chip">About {route.durationLabel} drive</span>
+              ) : null}
+              {route.mode === "driving" && route.straightDistanceLabel ? (
+                <span className="stay-chip">{route.straightDistanceLabel} straight line</span>
+              ) : null}
+            </div>
+          ) : straightLabel ? (
+            <span className="stay-chip">{straightLabel} away in a straight line</span>
+          ) : locating ? (
+            <span className="stay-chip">Finding your location…</span>
+          ) : null}
+        </div>
+
+        {locationError ? (
+          <p className="rounded-lg border border-border bg-surface-dark/40 px-3 py-2 text-sm text-muted">
+            {locationError}
           </p>
-        ) : straightLabel ? (
-          <p className="text-sm font-semibold">{straightLabel} away in a straight line</p>
-        ) : locating ? (
-          <p className="text-sm text-muted">Finding your current location…</p>
         ) : null}
-        {locationError ? <p className="text-sm text-muted">{locationError}</p> : null}
-        <div className="flex flex-wrap gap-2">
-          <button type="button" className="app-btn-secondary" onClick={requestLocation}>
+
+        <div className="grid gap-2 sm:grid-cols-3">
+          <button type="button" className="app-btn app-btn-secondary w-full" onClick={requestLocation}>
+            <PinIcon />
             {locating ? "Locating…" : "Use my current location"}
           </button>
           {mapsHref ? (
-            <a href={mapsHref} target="_blank" rel="noreferrer" className="app-btn-primary">
+            <a
+              href={mapsHref}
+              target="_blank"
+              rel="noreferrer"
+              className="app-btn app-btn-primary w-full"
+            >
+              <RouteIcon />
               Get directions
             </a>
           ) : null}
@@ -140,8 +190,9 @@ export default function StayDirections({
             href={googlePlaceUrl(destinationQuery)}
             target="_blank"
             rel="noreferrer"
-            className="app-btn-secondary"
+            className="app-btn app-btn-secondary w-full"
           >
+            <MapIcon />
             Open in Google Maps
           </a>
         </div>
@@ -150,7 +201,7 @@ export default function StayDirections({
         <iframe
           title={`Map and directions to ${name}`}
           src={embedSrc}
-          className="h-72 w-full border-0"
+          className="h-80 w-full border-0"
           loading="lazy"
           referrerPolicy="no-referrer-when-downgrade"
           allowFullScreen

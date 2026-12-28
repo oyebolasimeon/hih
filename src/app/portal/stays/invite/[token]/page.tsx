@@ -28,7 +28,7 @@ export default function StayInvitePage() {
         Accept this invitation to manage the hotel or shortlet you were added to.
       </p>
       {error ? <p className="mt-3 text-sm text-red-600">{error}</p> : null}
-      <button type="button" className="app-btn-primary mt-4" onClick={accept} disabled={busy}>
+      <button type="button" className="app-btn app-btn-primary mt-4" onClick={accept} disabled={busy}>
         Accept invitation
       </button>
     </div>

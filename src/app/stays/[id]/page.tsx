@@ -37,7 +37,7 @@ export default async function StayDetailPage({ params }: PageProps) {
   return (
     <>
       <Navbar />
-      <main className="min-h-screen bg-sand/40 pt-24 pb-16">
+      <main className="min-h-screen bg-background pt-24 pb-16">
         <div className="mx-auto max-w-6xl px-5 sm:px-6 lg:px-8">
           <StayDetailClient stayId={id} />
         </div>

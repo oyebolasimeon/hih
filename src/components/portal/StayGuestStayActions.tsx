@@ -113,7 +113,7 @@ export default function StayGuestStayActions({
                 value={signedName}
                 onChange={(e) => setSignedName(e.target.value)}
               />
-              <button type="button" className="app-btn-primary" onClick={confirmInventory}>
+              <button type="button" className="app-btn app-btn-primary" onClick={confirmInventory}>
                 Confirm inventory and sign
               </button>
             </div>
@@ -153,15 +153,15 @@ export default function StayGuestStayActions({
                 />
                 <button
                   type="button"
-                  className="app-btn-secondary"
+                  className="app-btn app-btn-secondary"
                   onClick={() => cautionAction("propose_percent", { percent: Number(percent) })}
                 >
                   Propose refund %
                 </button>
-                <button type="button" className="app-btn-secondary" onClick={() => cautionAction("consent")}>
+                <button type="button" className="app-btn app-btn-secondary" onClick={() => cautionAction("consent")}>
                   Consent to proposed %
                 </button>
-                <button type="button" className="app-btn-secondary" onClick={() => cautionAction("escalate")}>
+                <button type="button" className="app-btn app-btn-secondary" onClick={() => cautionAction("escalate")}>
                   Escalate to House In Hands
                 </button>
               </div>
@@ -189,7 +189,7 @@ export default function StayGuestStayActions({
             value={comment}
             onChange={(e) => setComment(e.target.value)}
           />
-          <button type="button" className="app-btn-primary" onClick={submitReview}>
+          <button type="button" className="app-btn app-btn-primary" onClick={submitReview}>
             Publish review
           </button>
         </div>
