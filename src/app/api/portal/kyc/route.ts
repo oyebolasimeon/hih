@@ -6,6 +6,10 @@ import { Profile } from "@/models/Profile";
 import { KycSubmission, type IKycCheck } from "@/models/KycSubmission";
 import { requirementsForProfile } from "@/lib/kyc-requirements";
 import { verifyIdentityWithAi } from "@/lib/kyc-ai-verify";
+import {
+  isYouVerifyConfigured,
+  verifyNinWithYouVerify,
+} from "@/lib/youverify";
 import { maskId } from "@/lib/kyc-id";
 import { actorFromUser, writeAudit } from "@/lib/audit";
 
@@ -199,6 +203,35 @@ export async function POST(req: Request) {
     requiresManualReview = true;
   }
 
+  // 1b) YouVerify NIN register check when YOUVERIFY_API_KEY is set
+  if (isYouVerifyConfigured()) {
+    const yv = await verifyNinWithYouVerify({
+      nin: parsed.data.nin,
+      declaredName: parsed.data.declaredName,
+      selfieUrl: parsed.data.selfieUrl,
+    });
+    checks.push({
+      type: "nin_face",
+      status: yv.ok ? "passed" : yv.found ? "pending" : "failed",
+      provider: "youverify",
+      reference: yv.reference,
+      message: yv.message,
+      faceMatched: yv.faceMatched ?? undefined,
+      nameMatched: yv.nameMatched,
+      identity: yv.identity,
+      checkedAt: new Date(),
+    });
+    if (yv.fullName && yv.nameMatched) verifiedName = yv.fullName;
+    if (!yv.ok) {
+      if (!yv.found && !/could not reach|failed \(/i.test(yv.message)) {
+        aiRecommendation = "reject";
+      } else {
+        requiresManualReview = true;
+        if (aiRecommendation === "approve") aiRecommendation = "manual_review";
+      }
+    }
+  }
+
   const documents: Array<{
     kind: string;
     url: string;
@@ -268,9 +301,11 @@ export async function POST(req: Request) {
   let status: "pending" | "approved" | "failed" = "pending";
   let failureReason: string | undefined;
 
-  if (aiResult.recommendation === "reject") {
+  if (aiRecommendation === "reject") {
     status = "failed";
-    failureReason = aiResult.message;
+    failureReason =
+      checks.find((c) => c.provider === "youverify" && c.status === "failed")
+        ?.message || aiResult.message;
     profile.status = "rejected";
   } else if (requiresManualReview) {
     status = "pending";

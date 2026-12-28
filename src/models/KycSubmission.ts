@@ -17,7 +17,7 @@ export type KycCheckType =
 
 export type KycCheckStatus = "pending" | "passed" | "failed" | "skipped";
 
-export type KycProvider = "hih" | "manual" | "prembly";
+export type KycProvider = "hih" | "manual" | "prembly" | "youverify";
 
 export interface IKycDocument {
   kind: string;
@@ -94,7 +94,7 @@ const KycCheckSchema = new Schema<IKycCheck>(
     },
     provider: {
       type: String,
-      enum: ["hih", "manual", "prembly"],
+      enum: ["hih", "manual", "prembly", "youverify"],
       default: "hih",
     },
     reference: { type: String, trim: true },
@@ -136,7 +136,7 @@ const KycSubmissionSchema = new Schema<IKycSubmission>(
     },
     provider: {
       type: String,
-      enum: ["hih", "manual", "prembly"],
+      enum: ["hih", "manual", "prembly", "youverify"],
       default: "hih",
     },
     declaredName: { type: String, trim: true },
