@@ -2,7 +2,7 @@
 ## Hotels & Shortlets — House In Hands
 
 **Document ID:** HIH-BRD-STAYS-001  
-**Version:** 1.2  
+**Version:** 1.3
 **Status:** Approved for implementation  
 **Product:** House In Hands (https://www.houseinhands.com)  
 **Audience:** Product, engineering, operations, finance, hotel/shortlet operators  
@@ -207,7 +207,7 @@ The owner has every permission on the main account and all subsidiaries.
 
 | ID | Requirement | Priority |
 |---|---|---|
-| GST-1 | Public `/stays` lists published hotels and shortlets with filters: kind, state, LGA, price | P0 |
+| GST-1 | Public `/stays` lists published hotels and shortlets with filters: kind, country, state/region dropdown, and search | P0 |
 | GST-2 | Stay detail shows photos, facts, rules, location/directions, rooms (hotel), nightly price, calendar, public reviews, and cumulative rating | P0 |
 | GST-9 | After checkout the guest may publish one public review (1–5). The stay rating is the average of published reviews | P0 |
 | GST-10 | At check-in and check-out the guest confirms the host inventory list matches the property and signs with their full name | P0 |

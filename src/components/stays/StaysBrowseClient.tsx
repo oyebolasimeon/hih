@@ -90,8 +90,9 @@ export default function StaysBrowseClient() {
   return (
     <div className="space-y-6">
       <div className="app-card space-y-4 p-4 shadow-[0_18px_40px_color-mix(in_srgb,var(--navy)_18%,transparent)] sm:p-5">
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid min-w-0 gap-3 sm:grid-cols-2 xl:grid-cols-4">
           <Select
+            className="min-w-0"
             value={kind}
             onChange={setKind}
             options={[
@@ -101,6 +102,7 @@ export default function StaysBrowseClient() {
             ]}
           />
           <Select
+            className="min-w-0"
             value={country}
             onChange={(next) => {
               setCountry(next);
@@ -110,13 +112,14 @@ export default function StaysBrowseClient() {
             placeholder="Country"
           />
           <Select
+            className="min-w-0"
             value={state}
             onChange={setState}
             options={[{ value: "", label: `All ${stayRegionPlural(country)}` }, ...stayRegionOptions(country)]}
             placeholder={regionLabel}
           />
           <input
-            className="app-input"
+            className="app-input min-w-0"
             placeholder="Search name, area, landmark"
             value={q}
             onChange={(e) => setQ(e.target.value)}
