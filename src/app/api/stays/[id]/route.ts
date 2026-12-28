@@ -5,6 +5,7 @@ import { serializeStayProperty, serializeStayUnit } from "@/lib/stay-serialize";
 import { StayProperty } from "@/models/StayProperty";
 import { StayUnit } from "@/models/StayUnit";
 import { StayReview } from "@/models/StayReview";
+import { STAY_PUBLIC_FILTER } from "@/lib/stay-admin";
 
 type Ctx = { params: Promise<{ id: string }> };
 
@@ -14,7 +15,7 @@ export async function GET(_req: Request, ctx: Ctx) {
     return NextResponse.json({ error: "Stay not found." }, { status: 404 });
   }
   await connectDB();
-  const property = await StayProperty.findOne({ _id: id, status: "published" });
+  const property = await StayProperty.findOne({ _id: id, ...STAY_PUBLIC_FILTER });
   if (!property) {
     return NextResponse.json({ error: "Stay not found." }, { status: 404 });
   }

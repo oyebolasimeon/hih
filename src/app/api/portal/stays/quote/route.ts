@@ -7,6 +7,7 @@ import { computeStayQuote, extractInclusiveVat, resolveStayFee } from "@/lib/sta
 import { getStayVatPercent } from "@/lib/stay-ledger";
 import { StayProperty } from "@/models/StayProperty";
 import { StayUnit } from "@/models/StayUnit";
+import { STAY_PUBLIC_FILTER } from "@/lib/stay-admin";
 
 export async function GET(req: Request) {
   const url = new URL(req.url);
@@ -19,7 +20,7 @@ export async function GET(req: Request) {
   }
 
   await connectDB();
-  const property = await StayProperty.findOne({ _id: propertyId, status: "published" });
+  const property = await StayProperty.findOne({ _id: propertyId, ...STAY_PUBLIC_FILTER });
   if (!property) {
     return NextResponse.json({ error: "Stay not found." }, { status: 404 });
   }

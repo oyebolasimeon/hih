@@ -31,7 +31,7 @@ export async function POST(req: Request, ctx: Ctx) {
   }
 
   await connectDB();
-  const property = await StayProperty.findOne({ _id: id, status: "published" });
+  const property = await StayProperty.findOne({ _id: id, status: "published", unavailable: { $ne: true } });
   if (!property) {
     return NextResponse.json({ error: "Stay not found." }, { status: 404 });
   }

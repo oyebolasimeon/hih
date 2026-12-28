@@ -11,6 +11,8 @@ import { StayProperty } from "@/models/StayProperty";
 import { StayMember } from "@/models/StayMember";
 import { Profile } from "@/models/Profile";
 import { User } from "@/models/User";
+import { staySalesSummary } from "@/lib/stay-admin";
+import { StayBooking } from "@/models/StayBooking";
 
 const createSchema = z.object({
   ownerEmail: z.string().trim().email(),
@@ -38,16 +40,97 @@ export async function GET(req: Request) {
   if (status !== "all") filter.status = status;
   const rows = await StayProperty.find(filter).sort({ updatedAt: -1 }).limit(200);
   const ownerIds = [...new Set(rows.map((r) => String(r.ownerUserId)))];
-  const owners = await User.find({ _id: { $in: ownerIds } }).select("name email").lean();
+  const profileIds = [...new Set(rows.map((r) => String(r.ownerProfileId)))];
+  const [owners, profiles, salesRows] = await Promise.all([
+    User.find({ _id: { $in: ownerIds } }).select("name email").lean(),
+    Profile.find({ _id: { $in: profileIds } }).select("status displayName type").lean(),
+    StayBooking.aggregate<{
+      _id: (typeof rows)[number]["_id"];
+      bookings: number;
+      salesTotal: number;
+      netTotal: number;
+      feeTotal: number;
+    }>([
+      {
+        $match: {
+          propertyId: { $in: rows.map((row) => row._id) },
+          status: { $in: ["confirmed", "checked_in", "checked_out"] },
+        },
+      },
+      {
+        $group: {
+          _id: "$propertyId",
+          bookings: { $sum: 1 },
+          salesTotal: { $sum: "$grossAmount" },
+          netTotal: { $sum: "$netAmount" },
+          feeTotal: { $sum: "$platformFeeAmount" },
+        },
+      },
+    ]),
+  ]);
   const ownerMap = new Map(owners.map((o) => [String(o._id), o]));
+  const profileMap = new Map(profiles.map((p) => [String(p._id), p]));
+  const salesMap = new Map(salesRows.map((row) => [String(row._id), row]));
+  type AdminStayRow = ReturnType<typeof serializeStayProperty> & {
+    ownerName: string;
+    ownerEmail: string;
+    ownerProfileStatus: string;
+    bookings: number;
+    salesTotal: number;
+    netTotal: number;
+    feeTotal: number;
+  };
+  const stays: AdminStayRow[] = rows.map((row) => {
+    const owner = ownerMap.get(String(row.ownerUserId));
+    const profile = profileMap.get(String(row.ownerProfileId));
+    const sales = salesMap.get(String(row._id));
+    return serializeStayProperty(row, {
+      ownerName: owner?.name || "",
+      ownerEmail: owner?.email || "",
+      ownerProfileStatus: profile?.status || "",
+      bookings: sales?.bookings || 0,
+      salesTotal: sales?.salesTotal || 0,
+      netTotal: sales?.netTotal || 0,
+      feeTotal: sales?.feeTotal || 0,
+    }) as AdminStayRow;
+  });
+
+  const businesses = new Map<
+    string,
+    {
+      ownerProfileId: string;
+      ownerUserId: string;
+      ownerName: string;
+      ownerEmail: string;
+      ownerProfileStatus: string;
+      properties: AdminStayRow[];
+    }
+  >();
+  for (const stay of stays) {
+    const key = String(stay.ownerProfileId);
+    const current = businesses.get(key) || {
+      ownerProfileId: key,
+      ownerUserId: String(stay.ownerUserId),
+      ownerName: String(stay.ownerName || ""),
+      ownerEmail: String(stay.ownerEmail || ""),
+      ownerProfileStatus: String(stay.ownerProfileStatus || ""),
+      properties: [],
+    };
+    current.properties.push(stay);
+    businesses.set(key, current);
+  }
+
+  const totals = await staySalesSummary(rows.map((row) => row._id));
   return NextResponse.json({
-    stays: rows.map((row) => {
-      const owner = ownerMap.get(String(row.ownerUserId));
-      return serializeStayProperty(row, {
-        ownerName: owner?.name || "",
-        ownerEmail: owner?.email || "",
-      });
-    }),
+    stays,
+    businesses: [...businesses.values()].map((business) => ({
+      ...business,
+      propertyCount: business.properties.length,
+      salesTotal: business.properties.reduce((sum, row) => sum + Number(row.salesTotal || 0), 0),
+      netTotal: business.properties.reduce((sum, row) => sum + Number(row.netTotal || 0), 0),
+      feeTotal: business.properties.reduce((sum, row) => sum + Number(row.feeTotal || 0), 0),
+    })),
+    totals,
   });
 }
 

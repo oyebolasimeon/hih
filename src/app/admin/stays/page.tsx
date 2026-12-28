@@ -17,8 +17,9 @@ export default async function AdminStaysPage() {
           Hotels and shortlets
         </h1>
         <p className="mt-1 text-sm text-muted max-w-2xl">
-          Create main stay accounts, set commission, publish inventory, and review
-          business bank or confidential updates.
+          Oversee every hotel and shortlet business: activity, sales, profiles,
+          suspend or make properties unavailable, review payout changes, and credit
+          guest compensation.
         </p>
       </div>
       <AdminStaysClient />

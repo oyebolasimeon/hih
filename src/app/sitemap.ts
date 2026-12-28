@@ -76,7 +76,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         .sort({ publishedAt: -1 })
         .limit(1000)
         .lean(),
-      StayProperty.find({ status: "published" })
+      StayProperty.find({ status: "published", unavailable: { $ne: true } })
         .select("_id updatedAt publishedAt")
         .sort({ updatedAt: -1 })
         .limit(5000)

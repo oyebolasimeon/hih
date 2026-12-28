@@ -16,6 +16,7 @@ import { StayProperty } from "@/models/StayProperty";
 import { StayUnit } from "@/models/StayUnit";
 import { StayBooking } from "@/models/StayBooking";
 import { Payment } from "@/models/Payment";
+import { STAY_PUBLIC_FILTER } from "@/lib/stay-admin";
 import { User } from "@/models/User";
 
 const schema = z.object({
@@ -51,7 +52,7 @@ export async function POST(req: Request) {
   await connectDB();
   const property = await StayProperty.findOne({
     _id: parsed.data.propertyId,
-    status: "published",
+    ...STAY_PUBLIC_FILTER,
   });
   if (!property) {
     return NextResponse.json({ error: "Stay not found." }, { status: 404 });

@@ -43,6 +43,9 @@ export interface IStayProperty {
   ownerProfileId: mongoose.Types.ObjectId;
   parentId?: mongoose.Types.ObjectId;
   status: StayStatus;
+  unavailable: boolean;
+  unavailableReason: string;
+  statusReason: string;
   location: IStayLocation;
   images: IStayImage[];
   amenities: string[];
@@ -140,6 +143,9 @@ const StayPropertySchema = new Schema<IStayProperty>(
       default: "draft",
       index: true,
     },
+    unavailable: { type: Boolean, default: false, index: true },
+    unavailableReason: { type: String, default: "", trim: true },
+    statusReason: { type: String, default: "", trim: true },
     location: { type: StayLocationSchema, default: () => ({}) },
     images: { type: [StayImageSchema], default: [] },
     amenities: { type: [String], default: [] },

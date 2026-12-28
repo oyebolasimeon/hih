@@ -14,7 +14,11 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   if (!mongoose.Types.ObjectId.isValid(id)) return { title: "Stay not found" };
   try {
     await connectDB();
-    const stay = await StayProperty.findOne({ _id: id, status: "published" })
+    const stay = await StayProperty.findOne({
+      _id: id,
+      status: "published",
+      unavailable: { $ne: true },
+    })
       .select("name description kind location")
       .lean();
     if (!stay) return { title: "Stay not found" };

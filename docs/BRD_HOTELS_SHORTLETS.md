@@ -56,7 +56,7 @@ This document is the source of truth for scope, actors, workflows, data, money m
 | Actor | Who | What they do |
 |---|---|---|
 | **Guest** | Any signed-up HIH user (tenant, student, landlord, etc.) | Browse stays, read public reviews, enquire, book a date range, pay, confirm inventory, view bookings/receipts, rebook, chat, review after checkout |
-| **HIH Admin** | House In Hands staff with stay permissions | Create main hotel/shortlet accounts, set commission and VAT, suspend/publish, approve bank and confidential business changes, decide escalated caution disputes, view platform stay revenue |
+| **HIH Admin** | House In Hands staff with stay permissions | Create and oversee every hotel/shortlet business, inspect activity and sales, manage business profiles, suspend a business or make one or all properties unavailable with an emailed reason, approve bank and confidential changes, decide caution disputes, credit guest compensation, set commission and VAT |
 | **Stay Owner (Hotel / Shortlet Admin)** | User assigned as owner of a **main** stay account | Full control of that brand: subsidiaries, team, rooms, listings, calendar, chat, books, AI subscription, wallet, withdrawal requests |
 | **Team member** | User invited by the stay owner | Access only the subsidiaries and permissions granted. More than one person may belong to the same subsidiary |
 | **Subsidiary manager** | Team member assigned to one or more child properties | Operate those properties within granted permissions |
@@ -128,7 +128,12 @@ The owner has every permission on the main account and all subsidiaries.
 | ADM-5 | Admin reviews bank-account requests and confidential business-info requests | P0 |
 | ADM-6 | On approve/reject, the system emails the owner and writes an audit log | P0 |
 | ADM-7 | Admin can set the monthly AI support subscription price | P1 |
-| ADM-8 | Admin can see stay bookings and platform fee totals | P1 |
+| ADM-8 | Admin can see stay bookings, sales, operator net, wallet balances, and platform fee totals for every property and business | P0 |
+| ADM-9 | Admin can open any created hotel or shortlet and inspect rooms, team, bookings, reviews, chat, caution cases, inventory, calendar blocks, and audit activity | P0 |
+| ADM-10 | Admin can manage a stay business profile: listing facts, fees, and confidential business fields | P0 |
+| ADM-11 | Admin can suspend a property or a whole business, or make one property or all properties in a business unavailable. A reason is required and emailed to the business owner and active team emails | P0 |
+| ADM-12 | Admin can restore a suspended business or make properties available again | P0 |
+| ADM-13 | Admin can credit a user’s wallet as compensation, for example after a bad stay experience, with a reason emailed to the user | P0 |
 
 ### 6.2 Hotel / shortlet profile fields
 
@@ -428,7 +433,8 @@ Fee is snapshotted on the booking at payment time so later commission edits do n
 10. Guest and operator can chat on the property.  
 11. With AI subscribed, guest receives an automated answer grounded in property facts; without it, AI is unavailable.  
 12. Bank or confidential business updates stay pending until HIH admin approves; emails are sent.  
-13. Operator can withdraw available wallet funds to the approved business bank via the existing withdrawal flow.  
+13. Operator can withdraw available wallet funds to the approved business bank via the existing withdrawal flow.
+18. HIH admin can inspect every stay business, suspend or make properties unavailable with an emailed reason, manage business profiles, see sales, and credit guest compensation.  
 14. Long-term rental listings, leases, and rent payments continue to work unchanged.  
 15. Public stay pages show guest reviews and a cumulative rating.  
 16. Check-in and check-out require signed inventory from host and guest.  

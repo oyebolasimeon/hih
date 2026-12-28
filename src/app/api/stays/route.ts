@@ -3,6 +3,7 @@ import { connectDB } from "@/lib/db";
 import { serializeStayProperty } from "@/lib/stay-serialize";
 import { StayProperty } from "@/models/StayProperty";
 import { StayUnit } from "@/models/StayUnit";
+import { STAY_PUBLIC_FILTER } from "@/lib/stay-admin";
 
 export async function GET(req: Request) {
   await connectDB();
@@ -13,7 +14,7 @@ export async function GET(req: Request) {
   const q = (url.searchParams.get("q") || "").trim();
   const maxPrice = Number(url.searchParams.get("maxPrice") || "");
 
-  const filter: Record<string, unknown> = { status: "published" };
+  const filter: Record<string, unknown> = { ...STAY_PUBLIC_FILTER };
   if (kind === "hotel" || kind === "shortlet") filter.kind = kind;
   if (state) filter["location.state"] = new RegExp(`^${state}$`, "i");
   if (lga) filter["location.lga"] = new RegExp(lga, "i");

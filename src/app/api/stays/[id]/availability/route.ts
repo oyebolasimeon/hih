@@ -4,6 +4,7 @@ import { connectDB } from "@/lib/db";
 import { parseStayDay } from "@/lib/stay-dates";
 import { stayOccupiedNights } from "@/lib/stay-availability";
 import { StayProperty } from "@/models/StayProperty";
+import { STAY_PUBLIC_FILTER } from "@/lib/stay-admin";
 
 type Ctx = { params: Promise<{ id: string }> };
 
@@ -24,7 +25,7 @@ export async function GET(req: Request, ctx: Ctx) {
   }
 
   await connectDB();
-  const property = await StayProperty.findOne({ _id: id, status: "published" });
+  const property = await StayProperty.findOne({ _id: id, ...STAY_PUBLIC_FILTER });
   if (!property) {
     return NextResponse.json({ error: "Stay not found." }, { status: 404 });
   }
