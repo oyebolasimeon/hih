@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import EmptyState from "@/components/ui/EmptyState";
+import StayGuestStayActions from "@/components/portal/StayGuestStayActions";
 
 type Booking = {
   id: string;
@@ -17,6 +18,8 @@ type Booking = {
   status: string;
   receiptNumber?: string | null;
   paymentId?: string | null;
+  cautionFee: number;
+  reviewed?: boolean;
 };
 
 export default function StayBookingsClient() {
@@ -86,6 +89,12 @@ export default function StayBookingsClient() {
                 Book again
               </Link>
             </div>
+            <StayGuestStayActions
+              bookingId={booking.id}
+              status={booking.status}
+              reviewed={booking.reviewed}
+              cautionFee={booking.cautionFee || 0}
+            />
           </div>
         ))
       )}

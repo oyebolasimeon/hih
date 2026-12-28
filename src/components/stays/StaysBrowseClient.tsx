@@ -14,6 +14,8 @@ type StayCard = {
   location: { location?: string; state?: string; lga?: string; landmark?: string };
   fromPrice?: number | null;
   nightlyAmount?: number | null;
+  ratingAverage?: number;
+  ratingCount?: number;
 };
 
 function naira(amount?: number | null) {
@@ -96,6 +98,11 @@ export default function StaysBrowseClient() {
                   {[stay.location?.location, stay.location?.lga, stay.location?.state]
                     .filter(Boolean)
                     .join(", ")}
+                </p>
+                <p className="mt-2 text-sm">
+                  {stay.ratingCount
+                    ? `${stay.ratingAverage?.toFixed(1)} / 5 · ${stay.ratingCount} review${stay.ratingCount === 1 ? "" : "s"}`
+                    : "No reviews yet"}
                 </p>
                 <p className="mt-3 text-sm font-semibold">
                   {naira(stay.fromPrice ?? stay.nightlyAmount)}

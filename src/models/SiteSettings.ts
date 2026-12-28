@@ -39,6 +39,7 @@ export interface ISiteSettings {
   };
   platformWalletProfileId?: mongoose.Types.ObjectId;
   stayAiMonthlyFee?: number;
+  stayVatPercent?: number;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -63,6 +64,7 @@ const SiteSettingsSchema = new Schema<ISiteSettings>(
     kycVerification: { type: Schema.Types.Mixed },
     platformWalletProfileId: { type: Schema.Types.ObjectId, ref: "Profile" },
     stayAiMonthlyFee: { type: Number, min: 0 },
+    stayVatPercent: { type: Number, min: 0, max: 100 },
   },
   { timestamps: true }
 );

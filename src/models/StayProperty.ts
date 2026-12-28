@@ -67,6 +67,8 @@ export interface IStayProperty {
   businessInfo?: IStayBusinessInfo;
   aiSupportActive: boolean;
   aiSupportUntil?: Date;
+  ratingAverage: number;
+  ratingCount: number;
   publishedAt?: Date;
   createdAt: Date;
   updatedAt: Date;
@@ -162,6 +164,8 @@ const StayPropertySchema = new Schema<IStayProperty>(
     businessInfo: { type: StayBusinessInfoSchema },
     aiSupportActive: { type: Boolean, default: false },
     aiSupportUntil: { type: Date },
+    ratingAverage: { type: Number, default: 0, min: 0, max: 5 },
+    ratingCount: { type: Number, default: 0, min: 0 },
     publishedAt: { type: Date },
   },
   { timestamps: true }

@@ -22,6 +22,11 @@ export interface IStayBooking {
   nights: number;
   nightlyAmount: number;
   cautionFee: number;
+  stayTotal: number;
+  vatAmount: number;
+  vatRate: number;
+  cautionHeld: boolean;
+  cautionHeldAmount: number;
   grossAmount: number;
   feeMode: StayFeeMode;
   feePercent: number;
@@ -64,6 +69,11 @@ const StayBookingSchema = new Schema<IStayBooking>(
     nights: { type: Number, required: true, min: 1 },
     nightlyAmount: { type: Number, required: true, min: 0 },
     cautionFee: { type: Number, default: 0, min: 0 },
+    stayTotal: { type: Number, default: 0, min: 0 },
+    vatAmount: { type: Number, default: 0, min: 0 },
+    vatRate: { type: Number, default: 7.5, min: 0 },
+    cautionHeld: { type: Boolean, default: false },
+    cautionHeldAmount: { type: Number, default: 0, min: 0 },
     grossAmount: { type: Number, required: true, min: 0 },
     feeMode: { type: String, enum: ["percent", "capped"], required: true },
     feePercent: { type: Number, default: 0 },

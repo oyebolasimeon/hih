@@ -3,7 +3,8 @@ import mongoose from "mongoose";
 import { connectDB } from "@/lib/db";
 import { nightsBetween, parseStayDay } from "@/lib/stay-dates";
 import { isStayRangeOpen } from "@/lib/stay-availability";
-import { computeStayQuote, resolveStayFee } from "@/lib/stay-fees";
+import { computeStayQuote, extractInclusiveVat, resolveStayFee } from "@/lib/stay-fees";
+import { getStayVatPercent } from "@/lib/stay-ledger";
 import { StayProperty } from "@/models/StayProperty";
 import { StayUnit } from "@/models/StayUnit";
 
@@ -60,9 +61,18 @@ export async function GET(req: Request) {
   const quote = computeStayQuote({
     nights,
     nightlyAmount,
-    cautionFee: property.kind === "shortlet" ? property.cautionFee || 0 : 0,
+    cautionFee: property.cautionFee || 0,
     ...fee,
   });
 
-  return NextResponse.json({ open, quote, nightlyAmount });
+  const vatRate = await getStayVatPercent();
+  return NextResponse.json({
+    open,
+    quote: {
+      ...quote,
+      vatRate,
+      vatAmount: extractInclusiveVat(quote.stayTotal, vatRate),
+    },
+    nightlyAmount,
+  });
 }

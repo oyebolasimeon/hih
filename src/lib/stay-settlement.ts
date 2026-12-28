@@ -12,6 +12,9 @@ import { Wallet } from "@/models/Wallet";
 import { WalletTransaction } from "@/models/WalletTransaction";
 import { DEFAULT_STAY_AI_MONTHLY_FEE } from "@/lib/stay-fees";
 import { SiteSettings } from "@/models/SiteSettings";
+import { holdStayCaution } from "@/lib/stay-wallet";
+import { postStayBookingJournal } from "@/lib/stay-ledger";
+import { ensureCautionCase } from "@/lib/stay-caution";
 
 async function creditStayWallet(input: {
   walletId: mongoose.Types.ObjectId;
@@ -84,15 +87,17 @@ export async function settleStayBookingPayment(
   const ownerWallet = await getOrCreateWallet(ownerProfile._id);
   const net = payment.netPayeeAmount ?? booking.netAmount;
   const fee = payment.platformFeeAmount ?? booking.platformFeeAmount;
+  const cautionHold = Math.min(booking.cautionFee || 0, net);
+  const operatingCredit = Math.max(0, net - cautionHold);
 
   const ownerTx = await creditStayWallet({
     walletId: ownerWallet._id,
     profileId: ownerProfile._id,
     userId: ownerProfile.userId,
-    amount: net,
+    amount: operatingCredit,
     currency: payment.currency,
     type: "stay_credit",
-    description: `Stay booking net · ${booking.propertyName} · ${booking.nights} night(s) · ${payment.currency} ${net.toLocaleString()}`,
+    description: `Stay booking net · ${booking.propertyName} · ${booking.nights} night(s) · ${payment.currency} ${operatingCredit.toLocaleString()}`,
     paymentId: payment._id,
     counterpartyProfileId: payment.payerProfileId,
     metadata: {
@@ -100,7 +105,36 @@ export async function settleStayBookingPayment(
       propertyId: String(property._id),
       grossAmount: booking.grossAmount,
       platformFeeAmount: fee,
+      cautionHold,
     },
+  });
+
+  let cautionTx = null;
+  if (cautionHold > 0) {
+    cautionTx = await holdStayCaution({
+      profileId: ownerProfile._id,
+      amount: cautionHold,
+      currency: payment.currency,
+      description: `Caution held · ${booking.propertyName} · ${payment.currency} ${cautionHold.toLocaleString()}`,
+      paymentId: payment._id,
+    });
+    booking.cautionHeld = true;
+    booking.cautionHeldAmount = cautionHold;
+  }
+
+  const stayTotal = booking.stayTotal || Math.max(0, booking.grossAmount - (booking.cautionFee || 0));
+  await postStayBookingJournal({
+    ownerProfileId: ownerProfile._id,
+    propertyId: property._id,
+    bookingId: booking._id,
+    paymentId: payment._id,
+    propertyName: booking.propertyName,
+    stayTotal,
+    vatAmount: booking.vatAmount || 0,
+    cautionFee: booking.cautionFee || 0,
+    platformFee: fee,
+    operatingCredit,
+    cautionHold,
   });
 
   if (fee > 0) {
@@ -128,6 +162,7 @@ export async function settleStayBookingPayment(
   }
 
   if (ownerTx) payment.landlordWalletTxId = ownerTx._id;
+  else if (cautionTx) payment.landlordWalletTxId = cautionTx._id;
   payment.payeeProfileId = ownerProfile._id;
   await payment.save();
 
@@ -135,6 +170,7 @@ export async function settleStayBookingPayment(
   booking.receiptNumber = payment.receiptNumber;
   booking.paymentId = payment._id;
   await booking.save();
+  await ensureCautionCase(booking);
 
   const guest = await User.findById(booking.guestUserId).select("email name").lean();
   const owner = await User.findById(property.ownerUserId).select("email name").lean();

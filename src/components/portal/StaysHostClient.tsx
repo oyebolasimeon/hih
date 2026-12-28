@@ -61,6 +61,7 @@ const TABS = [
   "chat",
   "team",
   "books",
+  "ledger",
   "wallet",
   "ai",
 ] as const;
@@ -180,6 +181,7 @@ export default function StaysHostClient() {
             <TeamPanel stay={stay} subsidiaries={subsidiaries} />
           ) : null}
           {tab === "books" ? <BooksPanel stayId={stay.id} /> : null}
+          {tab === "ledger" ? <LedgerPanel stayId={stay.id} /> : null}
           {tab === "wallet" ? <WalletPanel stay={stay} /> : null}
           {tab === "ai" ? <AiPanel stayId={stay.id} /> : null}
         </>
@@ -307,7 +309,10 @@ function StayDetailsForm({
         <input className="app-input" value={form.checkOutTime} onChange={(e) => setForm({ ...form, checkOutTime: e.target.value })} placeholder="Check-out" />
         <input className="app-input" type="number" value={form.graceMinutes} onChange={(e) => setForm({ ...form, graceMinutes: Number(e.target.value) })} placeholder="Grace minutes" />
         {stay.kind === "hotel" ? (
-          <input className="app-input" type="number" value={form.totalRooms ?? ""} onChange={(e) => setForm({ ...form, totalRooms: Number(e.target.value) })} placeholder="Total rooms" />
+          <>
+            <input className="app-input" type="number" value={form.totalRooms ?? ""} onChange={(e) => setForm({ ...form, totalRooms: Number(e.target.value) })} placeholder="Total rooms" />
+            <input className="app-input" type="number" value={form.cautionFee ?? ""} onChange={(e) => setForm({ ...form, cautionFee: Number(e.target.value) })} placeholder="Caution fee" />
+          </>
         ) : (
           <>
             <input className="app-input" type="number" value={form.nightlyAmount ?? ""} onChange={(e) => setForm({ ...form, nightlyAmount: Number(e.target.value) })} placeholder="Amount per night" />
@@ -476,20 +481,205 @@ function CalendarPanel({ stay, units }: { stay: Stay; units: Unit[] }) {
 
 function BookingsPanel({ stayId }: { stayId: string }) {
   const [rows, setRows] = useState<Array<Record<string, string | number>>>([]);
+  const [activeId, setActiveId] = useState("");
+  const [itemsText, setItemsText] = useState("Bed:1:good\nTV:1:good\nKeys:1:good");
+  const [signedName, setSignedName] = useState("");
+  const [percent, setPercent] = useState("50");
+  const [note, setNote] = useState("");
+  const [message, setMessage] = useState("");
+
+  async function load() {
+    const res = await fetch(`/api/portal/stays/${stayId}/bookings`);
+    const data = await res.json();
+    setRows(data.bookings || []);
+  }
   useEffect(() => {
-    fetch(`/api/portal/stays/${stayId}/bookings`)
-      .then((res) => res.json())
-      .then((data) => setRows(data.bookings || []));
+    load();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [stayId]);
+
+  function parseItems() {
+    return itemsText
+      .split("\n")
+      .map((line) => line.trim())
+      .filter(Boolean)
+      .map((line) => {
+        const [name, quantity, condition] = line.split(":");
+        return {
+          name: (name || "").trim(),
+          quantity: Number(quantity || 1),
+          condition: (condition || "good").trim(),
+          notes: "",
+        };
+      });
+  }
+
+  async function saveInventory(bookingId: string, phase: "check_in" | "check_out") {
+    const res = await fetch(`/api/portal/stays/bookings/${bookingId}/inventory`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ phase, items: parseItems(), signedName }),
+    });
+    const data = await res.json();
+    setMessage(res.ok ? "Inventory listed and signed. Waiting for the guest to confirm." : data.error);
+    if (res.ok) load();
+  }
+
+  async function cautionAction(bookingId: string, action: string, extra?: Record<string, unknown>) {
+    const res = await fetch(`/api/portal/stays/bookings/${bookingId}/caution`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action, note, ...extra }),
+    });
+    const data = await res.json();
+    setMessage(res.ok ? "Caution update saved." : data.error);
+    if (res.ok) load();
+  }
+
+  async function uploadEvidence(bookingId: string, file: File) {
+    const body = new FormData();
+    body.append("file", file);
+    const uploaded = await fetch(`/api/portal/stays/bookings/${bookingId}/upload`, {
+      method: "POST",
+      body,
+    }).then((r) => r.json());
+    if (!uploaded.url) {
+      setMessage(uploaded.error || "Upload failed.");
+      return;
+    }
+    await cautionAction(bookingId, "add_evidence", { evidenceUrl: uploaded.url });
+  }
+
   return (
     <div className="space-y-2">
+      {message ? <p className="text-sm text-teal">{message}</p> : null}
       {rows.map((row) => (
         <div key={String(row.id)} className="app-card p-4 text-sm">
-          {String(row.guestName)} · {String(row.unitName)} · {String(row.checkIn).slice(0, 10)} →{" "}
-          {String(row.checkOut).slice(0, 10)} · {String(row.status)} · ₦
-          {Number(row.grossAmount).toLocaleString()}
+          <button type="button" className="text-left" onClick={() => setActiveId(String(row.id))}>
+            {String(row.guestName)} · {String(row.unitName)} · {String(row.checkIn).slice(0, 10)} →{" "}
+            {String(row.checkOut).slice(0, 10)} · {String(row.status)} · ₦
+            {Number(row.grossAmount).toLocaleString()}
+          </button>
+          {activeId === String(row.id) ? (
+            <div className="mt-3 space-y-2">
+              <textarea className="app-input min-h-20" value={itemsText} onChange={(e) => setItemsText(e.target.value)} />
+              <input className="app-input" placeholder="Host full name to sign" value={signedName} onChange={(e) => setSignedName(e.target.value)} />
+              <div className="flex flex-wrap gap-2">
+                <button type="button" className="app-btn-secondary" onClick={() => saveInventory(String(row.id), "check_in")}>
+                  Sign check-in inventory
+                </button>
+                <button type="button" className="app-btn-secondary" onClick={() => saveInventory(String(row.id), "check_out")}>
+                  Sign check-out inventory
+                </button>
+              </div>
+              {Number(row.cautionFee) > 0 ? (
+                <div className="space-y-2">
+                  <textarea className="app-input min-h-16" placeholder="Caution note" value={note} onChange={(e) => setNote(e.target.value)} />
+                  <div className="flex flex-wrap gap-2">
+                    <button type="button" className="app-btn-primary" onClick={() => cautionAction(String(row.id), "mark_eligible")}>
+                      Mark eligible for full refund
+                    </button>
+                    <button type="button" className="app-btn-secondary" onClick={() => cautionAction(String(row.id), "open_dispute")}>
+                      Not eligible · open dispute
+                    </button>
+                    <input className="app-input w-24" value={percent} onChange={(e) => setPercent(e.target.value)} />
+                    <button type="button" className="app-btn-secondary" onClick={() => cautionAction(String(row.id), "propose_percent", { percent: Number(percent) })}>
+                      Propose refund %
+                    </button>
+                    <button type="button" className="app-btn-secondary" onClick={() => cautionAction(String(row.id), "consent")}>
+                      Consent
+                    </button>
+                    <button type="button" className="app-btn-secondary" onClick={() => cautionAction(String(row.id), "escalate")}>
+                      Escalate to HIH
+                    </button>
+                    <input type="file" accept="image/*" onChange={(e) => e.target.files?.[0] && uploadEvidence(String(row.id), e.target.files[0])} />
+                  </div>
+                </div>
+              ) : null}
+            </div>
+          ) : null}
         </div>
       ))}
+    </div>
+  );
+}
+
+function LedgerPanel({ stayId }: { stayId: string }) {
+  const [data, setData] = useState<{
+    chartOfAccounts: Array<{ code: string; name: string; type: string }>;
+    trialBalance: Array<{ code: string; name: string; debit: number; credit: number; balance: number }>;
+    profitAndLoss: { income: number; expenses: number; netProfit: number };
+    balanceSheet: { assets: number; liabilities: number; equity: number; balanced: boolean };
+    audit: { booksBalance: boolean; statement: string; journalCount: number };
+    vatReturn: { taxableSales: number; outputVat: number; netVatPayable: number; status: string };
+    journals: Array<{ description: string; lines: Array<{ accountCode: string; debit: number; credit: number }> }>;
+  } | null>(null);
+
+  async function load() {
+    const res = await fetch(`/api/portal/stays/${stayId}/ledger`);
+    setData(await res.json());
+  }
+  useEffect(() => {
+    load();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [stayId]);
+
+  async function fileVat() {
+    await fetch(`/api/portal/stays/${stayId}/ledger`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({}),
+    });
+    load();
+  }
+
+  if (!data?.trialBalance) return <p className="text-sm text-muted">Loading ledger…</p>;
+  return (
+    <div className="space-y-4">
+      <div className="app-card p-4 text-sm">
+        <h3 className="font-semibold">Audit statement</h3>
+        <p className="mt-1">{data.audit.statement}</p>
+        <p>Journals: {data.audit.journalCount}</p>
+      </div>
+      <div className="app-card p-4 text-sm">
+        <h3 className="font-semibold">Chart of accounts</h3>
+        {data.chartOfAccounts.map((row) => (
+          <p key={row.code}>
+            {row.code} · {row.name} · {row.type}
+          </p>
+        ))}
+      </div>
+      <div className="app-card p-4 text-sm">
+        <h3 className="font-semibold">Trial balance</h3>
+        {data.trialBalance.map((row) => (
+          <p key={row.code}>
+            {row.code} {row.name} · Dr ₦{row.debit.toLocaleString()} · Cr ₦{row.credit.toLocaleString()} · Bal ₦{row.balance.toLocaleString()}
+          </p>
+        ))}
+      </div>
+      <div className="app-card p-4 text-sm">
+        <h3 className="font-semibold">Profit and loss</h3>
+        <p>Income ₦{data.profitAndLoss.income.toLocaleString()}</p>
+        <p>Expenses ₦{data.profitAndLoss.expenses.toLocaleString()}</p>
+        <p>Net profit ₦{data.profitAndLoss.netProfit.toLocaleString()}</p>
+      </div>
+      <div className="app-card p-4 text-sm">
+        <h3 className="font-semibold">Balance sheet</h3>
+        <p>Assets ₦{data.balanceSheet.assets.toLocaleString()}</p>
+        <p>Liabilities ₦{data.balanceSheet.liabilities.toLocaleString()}</p>
+        <p>Equity ₦{data.balanceSheet.equity.toLocaleString()}</p>
+        <p>{data.balanceSheet.balanced ? "Balance sheet balances." : "Balance sheet is out of balance."}</p>
+      </div>
+      <div className="app-card p-4 text-sm">
+        <h3 className="font-semibold">VAT return</h3>
+        <p>Taxable sales ₦{Number(data.vatReturn?.taxableSales || 0).toLocaleString()}</p>
+        <p>Output VAT ₦{Number(data.vatReturn?.outputVat || 0).toLocaleString()}</p>
+        <p>Net VAT payable ₦{Number(data.vatReturn?.netVatPayable || 0).toLocaleString()}</p>
+        <p>Status: {data.vatReturn?.status || "draft"}</p>
+        <button type="button" className="app-btn-primary mt-2" onClick={fileVat}>
+          File VAT return
+        </button>
+      </div>
     </div>
   );
 }

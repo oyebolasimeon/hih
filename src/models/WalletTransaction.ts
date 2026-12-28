@@ -15,6 +15,9 @@ export type WalletTxType =
   | "rent_refund"
   | "stay_credit"
   | "stay_ai"
+  | "stay_caution_hold"
+  | "stay_caution_refund"
+  | "stay_caution_release"
   | "adjustment";
 
 export type WalletTxDirection = "in" | "out";
@@ -78,6 +81,9 @@ const WalletTransactionSchema = new Schema<IWalletTransaction>(
         "rent_refund",
         "stay_credit",
         "stay_ai",
+        "stay_caution_hold",
+        "stay_caution_refund",
+        "stay_caution_release",
         "adjustment",
       ],
       required: true,

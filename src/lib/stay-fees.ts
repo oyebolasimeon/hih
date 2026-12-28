@@ -1,6 +1,13 @@
 import type { IStayProperty, StayFeeMode } from "@/models/StayProperty";
 
 export const DEFAULT_STAY_AI_MONTHLY_FEE = 15000;
+export const DEFAULT_STAY_VAT_PERCENT = 7.5;
+
+export function extractInclusiveVat(amount: number, vatPercent: number) {
+  const rate = Math.max(0, vatPercent);
+  if (rate <= 0 || amount <= 0) return 0;
+  return Math.round((amount * rate) / (100 + rate));
+}
 
 export function resolveStayFee(property: {
   feeMode?: StayFeeMode;

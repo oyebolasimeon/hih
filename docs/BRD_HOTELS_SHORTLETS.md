@@ -2,7 +2,7 @@
 ## Hotels & Shortlets — House In Hands
 
 **Document ID:** HIH-BRD-STAYS-001  
-**Version:** 1.0  
+**Version:** 1.1  
 **Status:** Approved for implementation  
 **Product:** House In Hands (https://www.houseinhands.com)  
 **Audience:** Product, engineering, operations, finance, hotel/shortlet operators  
@@ -33,9 +33,11 @@ This document is the source of truth for scope, actors, workflows, data, money m
 | G3 | HIH earns a defined commission on every stay | Each property has percent **or** capped/fixed fee set by HIH admin |
 | G4 | Operators receive net funds and can cash out | After payment, net credits operator wallet; withdrawal uses saved business bank |
 | G5 | Confidential payout/business changes are controlled | Bank and confidential business updates require HIH admin review, email, and approval |
-| G6 | Operators can keep books | Sales, customers, receipts, wallet ledger, simple balance snapshot |
+| G6 | Operators can keep books | Double-entry ledger, chart of accounts, VAT returns, audited statements, plus operational sales books |
 | G7 | Paid AI support for operators | Hotel/shortlet admin can subscribe; guests get instant answers from property data |
 | G8 | Platform bookkeeping is complete | Every HIH charge/percentage (stays and existing rent/fees) lands in the platform wallet with a description |
+| G9 | Guests can judge stay quality | Public reviews after checkout roll up to a cumulative stay rating |
+| G10 | Caution is settled fairly | Full refund, agreed percentage, or HIH decision after proof of damage |
 
 ---
 
@@ -43,11 +45,9 @@ This document is the source of truth for scope, actors, workflows, data, money m
 
 - Channel manager sync to Airbnb, Booking.com, or Expedia (the **model** is Airbnb/Booking.com; live OTA sync is later).
 - Dynamic pricing engines, yield management, or competitor rate shopping.
-- Full double-entry general ledger with chart of accounts, VAT returns, or audited financial statements. This release provides **operational books**: sales, customers, receipts, wallet ledger, and a balance snapshot.
-- Guest reviews/ratings (can follow the existing listing review pattern later).
 - Multi-currency. All stay money is **NGN**.
-- Automatic caution-fee refunds. Caution is collected with the booking and recorded; the operator refunds off the stay workflow or via a later refund feature.
 - Self-serve hotel signup. **HIH admin creates** the main hotel/shortlet account.
+- External tax-authority e-filing. Operators file the VAT return inside HIH; submission to FIRS or a state IRS is outside this product.
 
 ---
 
@@ -55,8 +55,8 @@ This document is the source of truth for scope, actors, workflows, data, money m
 
 | Actor | Who | What they do |
 |---|---|---|
-| **Guest** | Any signed-up HIH user (tenant, student, landlord, etc.) | Browse stays, enquire, book a date range, pay, view bookings/receipts, rebook, chat |
-| **HIH Admin** | House In Hands staff with stay permissions | Create main hotel/shortlet accounts, set commission, suspend/publish, approve bank and confidential business changes, view platform stay revenue |
+| **Guest** | Any signed-up HIH user (tenant, student, landlord, etc.) | Browse stays, read public reviews, enquire, book a date range, pay, confirm inventory, view bookings/receipts, rebook, chat, review after checkout |
+| **HIH Admin** | House In Hands staff with stay permissions | Create main hotel/shortlet accounts, set commission and VAT, suspend/publish, approve bank and confidential business changes, decide escalated caution disputes, view platform stay revenue |
 | **Stay Owner (Hotel / Shortlet Admin)** | User assigned as owner of a **main** stay account | Full control of that brand: subsidiaries, team, rooms, listings, calendar, chat, books, AI subscription, wallet, withdrawal requests |
 | **Team member** | User invited by the stay owner | Access only the subsidiaries and permissions granted. More than one person may belong to the same subsidiary |
 | **Subsidiary manager** | Team member assigned to one or more child properties | Operate those properties within granted permissions |
@@ -201,7 +201,9 @@ The owner has every permission on the main account and all subsidiaries.
 | ID | Requirement | Priority |
 |---|---|---|
 | GST-1 | Public `/stays` lists published hotels and shortlets with filters: kind, state, LGA, price | P0 |
-| GST-2 | Stay detail shows photos, facts, rules, location/directions, rooms (hotel), nightly price, calendar | P0 |
+| GST-2 | Stay detail shows photos, facts, rules, location/directions, rooms (hotel), nightly price, calendar, public reviews, and cumulative rating | P0 |
+| GST-9 | After checkout the guest may publish one public review (1–5). The stay rating is the average of published reviews | P0 |
+| GST-10 | At check-in and check-out the guest confirms the host inventory list matches the property and signs with their full name | P0 |
 | GST-3 | Guest must be signed in to book or chat | P0 |
 | GST-4 | Guest selects check-in and check-out; system computes nights × nightly rate + caution (shortlet) | P0 |
 | GST-5 | Guest pays the **total payable** via Paystack (existing checkout) | P0 |
@@ -214,7 +216,7 @@ The owner has every permission on the main account and all subsidiaries.
 ```
 nights            = checkOut − checkIn (days)
 roomOrStayTotal   = nights × amountPerNight
-caution           = shortlet caution fee (0 for hotel unless set)
+caution           = caution fee set on the hotel or shortlet
 gross             = roomOrStayTotal + caution
 platformFee       = percent of gross  OR  min(fixed/capped amount, gross)
 netToOperator     = gross − platformFee
@@ -255,6 +257,11 @@ guestPays         = gross
 | ACC-3 | **Receipts** — guest and operator can open the receipt for a paid booking | P0 |
 | ACC-4 | **Accounting record / books** — wallet credits, platform fees, withdrawals, AI subscription payments | P0 |
 | ACC-5 | **Balance sheet snapshot** — available balance, pending withdrawals, total credited, total withdrawn, caution collected | P0 |
+| ACC-6 | **Chart of accounts** — operating cash, caution cash, bank, caution payable, VAT payable, equity, stay revenue, damage recovery, platform commission | P0 |
+| ACC-7 | **Double-entry journals** post automatically on paid booking and caution settlement; every journal must balance | P0 |
+| ACC-8 | Operators can open trial balance, profit and loss, balance sheet, and an audit statement that debits equal credits | P0 |
+| ACC-9 | Stay prices are VAT-inclusive. VAT is extracted from the stay total (not caution) at the admin-configured rate (default 7.5%) | P0 |
+| ACC-10 | Operators can prepare and file a monthly VAT return in HIH | P0 |
 
 ### 6.8 Team and subsidiaries
 
@@ -265,6 +272,26 @@ guestPays         = gross
 | TM-3 | Owner creates a subsidiary hotel/shortlet under the main account | P0 |
 | TM-4 | Owner assigns one or more team members to a subsidiary | P0 |
 | TM-5 | A team member only sees properties they own or are assigned to | P0 |
+
+### 6.9 Check-in inventory
+
+| ID | Requirement | Priority |
+|---|---|---|
+| INV-1 | At hotel and shortlet check-in, the stay admin physically lists items in the property, confirms, and signs | P0 |
+| INV-2 | The occupant confirms the listed items match what is in the property and signs from their side | P0 |
+| INV-3 | Check-in is complete only after both signatures. The same signed inventory is repeated at check-out | P0 |
+| INV-4 | Signed check-in and check-out inventories are retained for caution dispute resolution | P0 |
+
+### 6.10 Caution refunds and disputes
+
+| ID | Requirement | Priority |
+|---|---|---|
+| CAU-1 | Caution is collected with the booking, held, and recorded on the ledger | P0 |
+| CAU-2 | After checkout, if the operator marks the guest eligible, HIH refunds 100% instantly to the guest wallet | P0 |
+| CAU-3 | If the operator does not mark eligibility, the case becomes a dispute | P0 |
+| CAU-4 | Either party may propose a refund percentage. When both consent, HIH processes that split instantly | P0 |
+| CAU-5 | Either party may escalate to House In Hands. The operator must upload proof of what the occupant damaged | P0 |
+| CAU-6 | HIH support decides the refund percentage. On approval the guest wallet is credited and any retained amount is released to the operator | P0 |
 
 ---
 
@@ -288,6 +315,9 @@ guestPays         = gross
 5. Booking confirmed; room nights locked; receipt issued.  
 6. Net → owner wallet; fee → HIH platform wallet.  
 7. Guest and owner are notified. Guest can open the receipt or book again.
+8. At arrival the stay admin lists inventory and signs; the guest confirms and signs; the booking becomes checked in.
+9. At departure the same inventory is signed again; the booking becomes checked out.
+10. The operator marks caution eligible for a full wallet refund, or opens a dispute. After checkout the guest may publish a public review.
 
 ### 7.3 Operator cashes out
 
@@ -318,8 +348,13 @@ guestPays         = gross
 | `StayCalendarBlock` | Operator-blocked dates |
 | `StayThread` / `StayMessage` | Property chat |
 | `StayChangeRequest` | Bank or confidential business update awaiting HIH review |
+| `StayReview` | Public guest review after checkout |
+| `StayInventoryCheck` | Signed check-in / check-out inventory |
+| `StayCautionCase` | Caution hold, dispute, consent, escalation, settlement |
+| `StayLedgerAccount` / `StayJournalEntry` | Chart of accounts and double-entry journals |
+| `StayVatReturn` | Monthly VAT return |
 | `Payment` (extended) | `stay_booking`, `stay_ai` purposes |
-| `Wallet` / `WalletTransaction` (extended) | `stay_credit`, `stay_ai` ledger types |
+| `Wallet` / `WalletTransaction` (extended) | `stay_credit`, `stay_ai`, caution hold/refund/release |
 
 Existing investor `Booking` records are **not** reused. They belong to a different product surface.
 
@@ -348,6 +383,8 @@ Fee is snapshotted on the booking at payment time so later commission edits do n
 | Bank / business change decided | — | Approved or rejected email | Audit |
 | AI subscription paid | — | Active until date | Platform credit |
 | New chat message | If host replied | If guest wrote | — |
+| Caution refund processed | Wallet credit | Retained amount if any | Audit |
+| Caution dispute / escalation | Review opened | Proof requested if escalated | Decision queue |
 
 ---
 
@@ -386,13 +423,16 @@ Fee is snapshotted on the booking at payment time so later commission edits do n
 5. A signed-in guest can pick a free date range, pay the total, and receive a confirmed booking + receipt.  
 6. Overlapping dates for the same unit cannot be paid twice.  
 7. After payment, operator wallet increases by net; platform wallet increases by the fee, with descriptions.  
-8. Operator can open sales, customers, receipts, ledger, and balance snapshot.  
+8. Operator can open sales, customers, receipts, operational books, chart of accounts, trial balance, P&L, balance sheet, audit statement, and VAT return.  
 9. Guest can see past bookings, receipts, and start another booking.  
 10. Guest and operator can chat on the property.  
 11. With AI subscribed, guest receives an automated answer grounded in property facts; without it, AI is unavailable.  
 12. Bank or confidential business updates stay pending until HIH admin approves; emails are sent.  
 13. Operator can withdraw available wallet funds to the approved business bank via the existing withdrawal flow.  
-14. Long-term rental listings, leases, and rent payments continue to work unchanged.
+14. Long-term rental listings, leases, and rent payments continue to work unchanged.  
+15. Public stay pages show guest reviews and a cumulative rating.  
+16. Check-in and check-out require signed inventory from host and guest.  
+17. Eligible caution refunds credit the guest wallet instantly; disputes follow consent or HIH decision after proof.
 
 ---
 
@@ -417,6 +457,7 @@ Fee is snapshotted on the booking at payment time so later commission edits do n
 | Night | One overnight; check-out day is not charged |
 | Gross | Amount the guest pays |
 | Net | Gross minus HIH commission, credited to the operator |
-| Caution | Refundable-style deposit collected on shortlets |
+| Caution | Deposit collected with a hotel or shortlet booking and settled after checkout |
+| Cumulative rating | Average of public guest reviews for a stay |
 | Grace period | Minutes after checkout before the next guest may check in |
 | Platform wallet | HIH wallet that receives commissions and fees |

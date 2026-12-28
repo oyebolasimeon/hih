@@ -9,7 +9,8 @@ import { paystackInitialize } from "@/lib/paystack";
 import { getAppBaseUrl } from "@/lib/app-url";
 import { nightsBetween, parseStayDay } from "@/lib/stay-dates";
 import { isStayRangeOpen } from "@/lib/stay-availability";
-import { computeStayQuote, resolveStayFee } from "@/lib/stay-fees";
+import { computeStayQuote, extractInclusiveVat, resolveStayFee } from "@/lib/stay-fees";
+import { getStayVatPercent } from "@/lib/stay-ledger";
 import { getActiveProfile } from "@/lib/profile-context";
 import { StayProperty } from "@/models/StayProperty";
 import { StayUnit } from "@/models/StayUnit";
@@ -100,7 +101,7 @@ export async function POST(req: Request) {
   const quote = computeStayQuote({
     nights,
     nightlyAmount,
-    cautionFee: property.kind === "shortlet" ? property.cautionFee || 0 : 0,
+    cautionFee: property.cautionFee || 0,
     ...fee,
   });
 
@@ -110,6 +111,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Account email required." }, { status: 400 });
   }
   const { profile } = await getActiveProfile(user.id);
+  const vatRate = await getStayVatPercent();
 
   const booking = await StayBooking.create({
     propertyId: property._id,
@@ -124,6 +126,9 @@ export async function POST(req: Request) {
     nights: quote.nights,
     nightlyAmount,
     cautionFee: quote.cautionFee,
+    stayTotal: quote.stayTotal,
+    vatRate,
+    vatAmount: extractInclusiveVat(quote.stayTotal, vatRate),
     grossAmount: quote.grossAmount,
     feeMode: fee.feeMode,
     feePercent: fee.feePercent,

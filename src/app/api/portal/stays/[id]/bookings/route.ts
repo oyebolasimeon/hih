@@ -55,6 +55,15 @@ export async function PATCH(req: Request, ctx: Ctx) {
       { status: 409 }
     );
   }
+  if (parsed.data.status === "checked_in" || parsed.data.status === "checked_out") {
+    return NextResponse.json(
+      {
+        error:
+          "Complete signed inventory with the guest before check-in or check-out.",
+      },
+      { status: 409 }
+    );
+  }
   booking.status = parsed.data.status;
   await booking.save();
   return NextResponse.json({ booking: serializeStayBooking(booking) });

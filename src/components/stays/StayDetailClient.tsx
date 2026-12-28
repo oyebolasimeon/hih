@@ -40,6 +40,8 @@ type Stay = {
   parking?: string;
   totalRooms?: number | null;
   aiSupportActive?: boolean;
+  ratingAverage?: number;
+  ratingCount?: number;
 };
 
 type Unit = {
@@ -58,6 +60,8 @@ type Quote = {
   stayTotal: number;
   cautionFee: number;
   grossAmount: number;
+  vatAmount?: number;
+  vatRate?: number;
 };
 
 function todayIso() {
@@ -79,6 +83,9 @@ export default function StayDetailClient({ stayId }: { stayId: string }) {
   const [chat, setChat] = useState("");
   const [messages, setMessages] = useState<{ authorKind: string; body: string }[]>([]);
   const [busy, setBusy] = useState(false);
+  const [reviews, setReviews] = useState<
+    Array<{ id: string; guestName: string; rating: number; comment: string }>
+  >([]);
 
   useEffect(() => {
     fetch(`/api/stays/${stayId}`)
@@ -90,6 +97,7 @@ export default function StayDetailClient({ stayId }: { stayId: string }) {
         }
         setStay(data.stay);
         setUnits(data.units || []);
+        setReviews(data.reviews || []);
         if (data.units?.[0]?.id) setUnitId(data.units[0].id);
       })
       .catch(() => setMissing(true));
@@ -198,6 +206,11 @@ export default function StayDetailClient({ stayId }: { stayId: string }) {
           {stay.kind}
         </p>
         <h1 className="mt-2 font-display text-3xl font-semibold">{stay.name}</h1>
+        <p className="mt-1 text-sm font-semibold">
+          {stay.ratingCount
+            ? `${stay.ratingAverage?.toFixed(1)} / 5 · ${stay.ratingCount} review${stay.ratingCount === 1 ? "" : "s"}`
+            : "No guest reviews yet"}
+        </p>
         <p className="mt-2 text-sm text-muted">
           {[stay.location.address, stay.location.location, stay.location.landmark, stay.location.lga, stay.location.state]
             .filter(Boolean)
@@ -245,7 +258,12 @@ export default function StayDetailClient({ stayId }: { stayId: string }) {
               <p className="mt-1">Caution fee: ₦{(stay.cautionFee || 0).toLocaleString()}</p>
             </div>
           ) : (
-            <p className="text-sm text-muted">{stay.totalRooms || units.length} rooms</p>
+            <div className="text-sm text-muted">
+              <p>{stay.totalRooms || units.length} rooms</p>
+              {stay.cautionFee ? (
+                <p className="mt-1 text-ink">Caution fee: ₦{stay.cautionFee.toLocaleString()}</p>
+              ) : null}
+            </div>
           )}
           {stay.amenities?.length ? (
             <p className="text-sm">Amenities: {stay.amenities.join(", ")}</p>
@@ -293,6 +311,26 @@ export default function StayDetailClient({ stayId }: { stayId: string }) {
               ))}
             </div>
           ) : null}
+
+          <div className="app-card p-4">
+            <h2 className="font-semibold">Guest reviews</h2>
+            {reviews.length === 0 ? (
+              <p className="mt-2 text-sm text-muted">No public reviews yet.</p>
+            ) : (
+              <div className="mt-3 space-y-3">
+                {reviews.map((review) => (
+                  <div key={review.id}>
+                    <p className="text-sm font-semibold">
+                      {review.guestName} · {review.rating}/5
+                    </p>
+                    {review.comment ? (
+                      <p className="text-sm text-muted">{review.comment}</p>
+                    ) : null}
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
 
           <div className="app-card p-4">
             <h2 className="font-semibold">Ask the host</h2>
@@ -358,6 +396,11 @@ export default function StayDetailClient({ stayId }: { stayId: string }) {
                 {quote.nights} night(s) · ₦{quote.stayTotal.toLocaleString()}
               </p>
               {quote.cautionFee ? <p>Caution: ₦{quote.cautionFee.toLocaleString()}</p> : null}
+              {quote.vatAmount ? (
+                <p>
+                  Includes VAT {quote.vatRate}%: ₦{quote.vatAmount.toLocaleString()}
+                </p>
+              ) : null}
               <p className="font-semibold">Total payable: ₦{quote.grossAmount.toLocaleString()}</p>
               {open === false ? (
                 <p className="text-red-600">Those dates are not open.</p>
