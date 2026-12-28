@@ -31,6 +31,12 @@ export interface ISiteSettings {
     provider?: "paystack" | "manual";
     withdrawalFee?: number;
   };
+  kycVerification?: {
+    preferred?: "ai" | "youverify";
+    fallback?: "ai" | "youverify" | "none";
+    aiAutoApproveMin?: number;
+    aiAutoRejectMax?: number;
+  };
   platformWalletProfileId?: mongoose.Types.ObjectId;
   createdAt: Date;
   updatedAt: Date;
@@ -53,6 +59,7 @@ const SiteSettingsSchema = new Schema<ISiteSettings>(
     branding: { type: Schema.Types.Mixed },
     fees: { type: Schema.Types.Mixed },
     payoutSettings: { type: Schema.Types.Mixed },
+    kycVerification: { type: Schema.Types.Mixed },
     platformWalletProfileId: { type: Schema.Types.ObjectId, ref: "Profile" },
   },
   { timestamps: true }

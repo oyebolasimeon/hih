@@ -6,10 +6,12 @@ import { Profile } from "@/models/Profile";
 import { KycSubmission, type IKycCheck } from "@/models/KycSubmission";
 import { requirementsForProfile } from "@/lib/kyc-requirements";
 import { verifyIdentityWithAi } from "@/lib/kyc-ai-verify";
+import { verifyNinWithYouVerify } from "@/lib/youverify";
 import {
-  isYouVerifyConfigured,
-  verifyNinWithYouVerify,
-} from "@/lib/youverify";
+  getKycSettings,
+  type KycFallbackChoice,
+  type KycProviderChoice,
+} from "@/lib/kyc-settings";
 import { maskId } from "@/lib/kyc-id";
 import { actorFromUser, writeAudit } from "@/lib/audit";
 
@@ -144,75 +146,59 @@ export async function POST(req: Request) {
   let aiRecommendation: "approve" | "manual_review" | "reject" | null = null;
   let aiConfidence: number | null = null;
 
-  // 1) In-house AI: selfie + ID image + declared name (+ NIN recorded masked)
-  const aiResult = await verifyIdentityWithAi({
+  const kycSettings = await getKycSettings();
+  const identityInput = {
     declaredName: parsed.data.declaredName,
     nin: parsed.data.nin,
     selfieUrl: parsed.data.selfieUrl,
     idImageUrl: parsed.data.idDocumentUrl,
-  });
+  };
 
-  aiRecommendation = aiResult.recommendation;
-  aiConfidence = aiResult.confidence;
+  async function runProvider(provider: KycProviderChoice): Promise<
+    "pass" | "fail" | "inconclusive"
+  > {
+    if (provider === "ai") {
+      const aiResult = await verifyIdentityWithAi(identityInput, {
+        approveMin: kycSettings.aiAutoApproveMin,
+        rejectMax: kycSettings.aiAutoRejectMax,
+      });
+      aiRecommendation = aiResult.recommendation;
+      aiConfidence = aiResult.confidence;
+      const idName = String(aiResult.identity.idNameOnDocument || "").trim();
+      if (aiResult.recommendation === "approve" && idName) verifiedName = idName;
+      checks.push({
+        type: "nin_face",
+        status:
+          aiResult.recommendation === "approve"
+            ? "passed"
+            : aiResult.recommendation === "reject"
+              ? "failed"
+              : "pending",
+        provider: "hih",
+        reference: aiResult.reference,
+        message: aiResult.message,
+        confidence: aiResult.confidence,
+        faceMatched: aiResult.faceMatched,
+        nameMatched: aiResult.nameMatched,
+        identity: aiResult.identity,
+        raw: aiResult.raw,
+        checkedAt: new Date(),
+      });
+      if (aiResult.recommendation === "approve") return "pass";
+      if (aiResult.recommendation === "reject") return "fail";
+      return "inconclusive";
+    }
 
-  if (aiResult.recommendation === "approve") {
-    checks.push({
-      type: "nin_face",
-      status: "passed",
-      provider: "hih",
-      reference: aiResult.reference,
-      message: aiResult.message,
-      confidence: aiResult.confidence,
-      faceMatched: aiResult.faceMatched,
-      nameMatched: aiResult.nameMatched,
-      identity: aiResult.identity,
-      raw: aiResult.raw,
-      checkedAt: new Date(),
-    });
-    const idName = String(aiResult.identity.idNameOnDocument || "").trim();
-    if (idName) verifiedName = idName;
-  } else if (aiResult.recommendation === "reject") {
-    checks.push({
-      type: "nin_face",
-      status: "failed",
-      provider: "hih",
-      reference: aiResult.reference,
-      message: aiResult.message,
-      confidence: aiResult.confidence,
-      faceMatched: aiResult.faceMatched,
-      nameMatched: aiResult.nameMatched,
-      identity: aiResult.identity,
-      raw: aiResult.raw,
-      checkedAt: new Date(),
-    });
-  } else {
-    // Not confident enough → admin must decide
-    checks.push({
-      type: "nin_face",
-      status: "pending",
-      provider: "hih",
-      reference: aiResult.reference,
-      message: aiResult.message,
-      confidence: aiResult.confidence,
-      faceMatched: aiResult.faceMatched,
-      nameMatched: aiResult.nameMatched,
-      identity: aiResult.identity,
-      raw: aiResult.raw,
-      checkedAt: new Date(),
-    });
-    requiresManualReview = true;
-  }
-
-  // 1b) YouVerify NIN register check when YOUVERIFY_API_KEY is set
-  if (isYouVerifyConfigured()) {
     const yv = await verifyNinWithYouVerify({
-      nin: parsed.data.nin,
-      declaredName: parsed.data.declaredName,
-      selfieUrl: parsed.data.selfieUrl,
+      nin: identityInput.nin,
+      declaredName: identityInput.declaredName,
+      selfieUrl: identityInput.selfieUrl,
     });
+    const unavailable =
+      !yv.configured || /could not reach|failed \(/i.test(yv.message);
     checks.push({
       type: "nin_face",
-      status: yv.ok ? "passed" : yv.found ? "pending" : "failed",
+      status: unavailable ? "pending" : yv.ok ? "passed" : "failed",
       provider: "youverify",
       reference: yv.reference,
       message: yv.message,
@@ -221,15 +207,28 @@ export async function POST(req: Request) {
       identity: yv.identity,
       checkedAt: new Date(),
     });
-    if (yv.fullName && yv.nameMatched) verifiedName = yv.fullName;
-    if (!yv.ok) {
-      if (!yv.found && !/could not reach|failed \(/i.test(yv.message)) {
-        aiRecommendation = "reject";
-      } else {
-        requiresManualReview = true;
-        if (aiRecommendation === "approve") aiRecommendation = "manual_review";
-      }
-    }
+    if (yv.ok && yv.fullName) verifiedName = yv.fullName;
+    if (unavailable) return "inconclusive";
+    return yv.ok ? "pass" : "fail";
+  }
+
+  const order: KycProviderChoice[] = [kycSettings.preferred];
+  if (kycSettings.fallback !== "none") {
+    order.push(kycSettings.fallback as Exclude<KycFallbackChoice, "none">);
+  }
+
+  let identityOutcome: "pass" | "fail" | "inconclusive" = "inconclusive";
+  for (const provider of order) {
+    identityOutcome = await runProvider(provider);
+    if (identityOutcome !== "inconclusive") break;
+  }
+  if (identityOutcome === "fail") {
+    aiRecommendation = "reject";
+  } else if (identityOutcome === "inconclusive") {
+    requiresManualReview = true;
+    aiRecommendation = "manual_review";
+  } else {
+    aiRecommendation = "approve";
   }
 
   const documents: Array<{
@@ -304,8 +303,8 @@ export async function POST(req: Request) {
   if (aiRecommendation === "reject") {
     status = "failed";
     failureReason =
-      checks.find((c) => c.provider === "youverify" && c.status === "failed")
-        ?.message || aiResult.message;
+      checks.find((c) => c.status === "failed")?.message ||
+      "Identity verification failed.";
     profile.status = "rejected";
   } else if (requiresManualReview) {
     status = "pending";

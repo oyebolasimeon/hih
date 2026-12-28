@@ -22,6 +22,7 @@ type Submission = {
   checks: {
     type: string;
     status: string;
+    provider?: string;
     message?: string;
     confidence?: number;
     faceMatched?: boolean;
@@ -44,6 +45,49 @@ export default function AdminKycClient() {
   const [error, setError] = useState("");
   const [notes, setNotes] = useState<Record<string, string>>({});
   const [busyId, setBusyId] = useState("");
+  const [settings, setSettings] = useState({
+    preferred: "youverify",
+    fallback: "ai",
+    aiAutoApproveMin: 0.92,
+    aiAutoRejectMax: 0.28,
+  });
+  const [settingsNote, setSettingsNote] = useState("");
+  const [savingSettings, setSavingSettings] = useState(false);
+  const [youVerifyConfigured, setYouVerifyConfigured] = useState(false);
+
+  useEffect(() => {
+    void (async () => {
+      const res = await fetch("/api/admin/kyc/settings");
+      const data = await res.json();
+      if (res.ok && data.settings) {
+        setSettings(data.settings);
+        setYouVerifyConfigured(Boolean(data.youVerifyConfigured));
+      }
+    })();
+  }, []);
+
+  async function saveSettings() {
+    setSavingSettings(true);
+    setSettingsNote("");
+    setError("");
+    const res = await fetch("/api/admin/kyc/settings", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        ...settings,
+        aiAutoApproveMin: Number(settings.aiAutoApproveMin),
+        aiAutoRejectMax: Number(settings.aiAutoRejectMax),
+      }),
+    });
+    const data = await res.json();
+    setSavingSettings(false);
+    if (!res.ok) {
+      setError(data.error || "Could not save provider settings.");
+      return;
+    }
+    setSettings(data.settings);
+    setSettingsNote("Verification providers saved.");
+  }
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -91,6 +135,116 @@ export default function AdminKycClient() {
 
   return (
     <div className="space-y-4">
+      <section className="app-card p-4 sm:p-5 space-y-4">
+        <div>
+          <h2 className="font-semibold">Verification providers</h2>
+          <p className="text-sm text-muted mt-1 max-w-2xl">
+            The preferred provider runs first. YouVerify approves or rejects
+            immediately. AI approves only at or above the confidence threshold
+            and rejects only at or below the reject threshold. Anything in
+            between, or a provider outage, uses the fallback, then admin review.
+          </p>
+          {!youVerifyConfigured ? (
+            <p className="text-xs text-brand-dark mt-2">
+              YouVerify key is not set on this server. Choosing it will fall
+              through to the fallback.
+            </p>
+          ) : null}
+        </div>
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <div>
+            <label className="block text-sm font-medium mb-1.5">
+              Preferred
+            </label>
+            <Select
+              value={settings.preferred}
+              onChange={(value) =>
+                setSettings((s) => ({
+                  ...s,
+                  preferred: value,
+                  fallback: s.fallback === value ? "none" : s.fallback,
+                }))
+              }
+              options={[
+                { value: "youverify", label: "YouVerify (instant)" },
+                { value: "ai", label: "AI (confidence)" },
+              ]}
+            />
+          </div>
+          <div>
+            <label className="block text-sm font-medium mb-1.5">Fallback</label>
+            <Select
+              value={settings.fallback}
+              onChange={(value) =>
+                setSettings((s) => ({ ...s, fallback: value }))
+              }
+              options={[
+                { value: "none", label: "None — admin review" },
+                { value: "youverify", label: "YouVerify (instant)" },
+                { value: "ai", label: "AI (confidence)" },
+              ].filter((o) => o.value === "none" || o.value !== settings.preferred)}
+            />
+          </div>
+          <div>
+            <label className="block text-sm font-medium mb-1.5">
+              AI auto-approve threshold (%)
+            </label>
+            <input
+              className="app-input w-full"
+              type="number"
+              min={50}
+              max={100}
+              value={Math.round(settings.aiAutoApproveMin * 100)}
+              onChange={(e) =>
+                setSettings((s) => ({
+                  ...s,
+                  aiAutoApproveMin: Number(e.target.value) / 100,
+                }))
+              }
+            />
+            <p className="text-[11px] text-muted mt-1">
+              Approve instantly at or above this confidence
+            </p>
+          </div>
+          <div>
+            <label className="block text-sm font-medium mb-1.5">
+              AI auto-reject
+            </label>
+            <input
+              className="app-input w-full"
+              type="number"
+              min={0}
+              max={70}
+              value={Math.round(settings.aiAutoRejectMax * 100)}
+              onChange={(e) =>
+                setSettings((s) => ({
+                  ...s,
+                  aiAutoRejectMax: Number(e.target.value) / 100,
+                }))
+              }
+            />
+            <p className="text-[11px] text-muted mt-1">Percent, e.g. 28</p>
+          </div>
+        </div>
+        <div className="flex items-center gap-3">
+          {canWrite ? (
+            <button
+              type="button"
+              className="app-btn app-btn-primary text-xs"
+              disabled={savingSettings}
+              onClick={() => void saveSettings()}
+            >
+              {savingSettings ? "Saving…" : "Save providers"}
+            </button>
+          ) : (
+            <p className="text-xs text-muted">You can view these settings only.</p>
+          )}
+          {settingsNote ? (
+            <p className="text-xs text-foreground">{settingsNote}</p>
+          ) : null}
+        </div>
+      </section>
+
       <div className="flex flex-wrap items-end gap-3">
         <div className="w-56">
           <label className="block text-sm font-medium mb-1.5">Filter</label>
@@ -191,9 +345,19 @@ export default function AdminKycClient() {
                 ) : null}
                 <ul className="text-xs text-muted space-y-1 flex-1 min-w-[200px]">
                   {s.checks.map((c, i) => (
-                    <li key={`${c.type}-${i}`}>
-                      <span className="text-foreground font-medium">{c.type}</span>:{" "}
-                      {c.status}
+                    <li key={`${c.type}-${c.provider || i}`}>
+                      <span className="text-foreground font-medium">
+                        {c.provider === "youverify"
+                          ? "YouVerify"
+                          : c.provider === "hih"
+                            ? "AI"
+                            : c.provider === "manual"
+                              ? "Admin"
+                              : c.provider || "Check"}
+                        {" · "}
+                        {c.type}
+                      </span>
+                      : {c.status}
                       {c.faceMatched != null
                         ? c.faceMatched
                           ? " · face match"

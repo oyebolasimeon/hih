@@ -145,7 +145,8 @@ Assess face match, name match, and ID authenticity.`;
 
 function decideRecommendation(
   ai: AiJson,
-  nameScoreFallback: number
+  nameScoreFallback: number,
+  thresholds?: { approveMin: number; rejectMax: number }
 ): {
   recommendation: KycAiRecommendation;
   confidence: number;
@@ -173,8 +174,8 @@ function decideRecommendation(
       ? ai.recommendation
       : "manual_review";
 
-  const approveMin = autoApproveMin();
-  const rejectMax = autoRejectMax();
+  const approveMin = thresholds?.approveMin ?? autoApproveMin();
+  const rejectMax = thresholds?.rejectMax ?? autoRejectMax();
 
   // Enforce conservative thresholds regardless of model wording.
   if (
@@ -204,12 +205,15 @@ function decideRecommendation(
  * Verify applicant selfie against ID image + declared name.
  * Same check shape as previous Prembly/YouVerify nin_face flow.
  */
-export async function verifyIdentityWithAi(input: {
-  declaredName: string;
-  nin: string;
-  selfieUrl: string;
-  idImageUrl: string;
-}): Promise<KycAiVerifyResult> {
+export async function verifyIdentityWithAi(
+  input: {
+    declaredName: string;
+    nin: string;
+    selfieUrl: string;
+    idImageUrl: string;
+  },
+  thresholds?: { approveMin: number; rejectMax: number }
+): Promise<KycAiVerifyResult> {
   const reference = `hih-ai-${Date.now().toString(36)}`;
   const nameFallback = nameSimilarity(
     input.declaredName,
@@ -250,7 +254,7 @@ export async function verifyIdentityWithAi(input: {
   );
   ai.nameMatchScore = blendedName;
 
-  const decided = decideRecommendation(ai, blendedName);
+  const decided = decideRecommendation(ai, blendedName, thresholds);
   const reasons = Array.isArray(ai.reasons) ? ai.reasons : [];
 
   if (decided.recommendation === "approve") {

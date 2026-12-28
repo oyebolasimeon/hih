@@ -17,9 +17,9 @@ export default async function AdminKycPage() {
           KYC Review
         </h1>
         <p className="mt-1 text-sm text-muted max-w-2xl">
-          House In Hands verifies selfie vs ID photo and declared name with AI.
-          Cases below the confidence threshold — plus CAC and student IDs —
-          land here for admin approval.
+          Set the preferred verification provider and a fallback. YouVerify
+          decides immediately. AI decides only when confidence is high enough
+          or low enough. CAC and student documents still need admin review.
         </p>
       </div>
       <AdminKycClient />

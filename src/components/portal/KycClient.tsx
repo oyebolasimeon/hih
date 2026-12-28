@@ -25,7 +25,13 @@ type KycSubmission = {
   status: string;
   requiresManualReview: boolean;
   ninMasked?: string;
-  checks: { type: string; status: string; message?: string; confidence?: number }[];
+  checks: {
+    type: string;
+    status: string;
+    provider?: string;
+    message?: string;
+    confidence?: number;
+  }[];
   failureReason?: string;
   createdAt: string;
 };
@@ -82,7 +88,15 @@ function checkStatusClass(status: string) {
   return "text-muted";
 }
 
+function providerLabel(provider?: string) {
+  if (provider === "youverify") return "YouVerify";
+  if (provider === "hih") return "AI";
+  if (provider === "manual") return "Admin";
+  return provider ? provider : "";
+}
+
 function formatCheckLine(check: KycSubmission["checks"][number]) {
+  const who = providerLabel(check.provider);
   const label = CHECK_LABELS[check.type] || check.type.replace(/_/g, " ");
   const status =
     check.status === "passed"
@@ -97,7 +111,7 @@ function formatCheckLine(check: KycSubmission["checks"][number]) {
       ? ` · ${(check.confidence * 100).toFixed(0)}% match`
       : "";
   const message = check.message ? ` — ${check.message}` : "";
-  return `${label}: ${status}${confidence}${message}`;
+  return `${who ? `${who} · ` : ""}${label}: ${status}${confidence}${message}`;
 }
 
 function ShieldIcon({ className = "h-5 w-5" }: { className?: string }) {
@@ -683,7 +697,7 @@ export default function KycClient() {
                     <p className="text-sm font-medium">{req.label}</p>
                     <p className="text-xs text-muted mt-0.5">
                       {req.provider === "hih"
-                        ? "AI check · admin if unsure"
+                        ? "Checked by AI and YouVerify · admin if they disagree"
                         : "Reviewed by admin"}
                     </p>
                   </div>
