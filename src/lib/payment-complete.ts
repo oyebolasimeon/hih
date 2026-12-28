@@ -1,5 +1,6 @@
 import { notifyUser } from "@/lib/profile-context";
 import { sendPaymentReceiptEmail } from "@/lib/receipt-email";
+import { getAppBaseUrl } from "@/lib/app-url";
 import { settleAgreementFeePayment } from "@/lib/platform-wallet";
 import { creditWalletDeposit, settleRentPaymentWallets, settleServiceDuePayment } from "@/lib/wallet";
 import {
@@ -39,10 +40,7 @@ export async function markPaymentSuccessful(
     return payment;
   }
 
-  const appUrl = (process.env.AUTH_URL || "http://localhost:3000").replace(
-    /\/$/,
-    ""
-  );
+  const appUrl = getAppBaseUrl();
   payment.status = "successful";
   payment.paidAt = new Date();
 
@@ -57,6 +55,12 @@ export async function markPaymentSuccessful(
 
   if (payment.purpose === "stay_booking") {
     payment.receiptUrl = `${appUrl}/portal/bookings?receipt=${payment._id}`;
+    payment.receiptPdfUrl = `${appUrl}/api/portal/payments/${payment._id}/receipt/pdf`;
+  }
+
+  if (payment.purpose === "stay_ai") {
+    payment.receiptUrl = `${appUrl}/portal/stays`;
+    payment.receiptPdfUrl = `${appUrl}/api/portal/payments/${payment._id}/receipt/pdf`;
   }
 
   await payment.save();
@@ -92,11 +96,7 @@ export async function markPaymentSuccessful(
     ? await User.findById(payee.userId).select("email").lean()
     : null;
 
-  if (
-    payer?.email &&
-    payment.purpose !== "stay_booking" &&
-    payment.purpose !== "stay_ai"
-  ) {
+  if (payer?.email) {
     try {
       await sendPaymentReceiptEmail(String(payment._id), String(payment.payerUserId));
     } catch (err) {

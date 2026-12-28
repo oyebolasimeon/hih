@@ -2,7 +2,7 @@
 ## Hotels & Shortlets — House In Hands
 
 **Document ID:** HIH-BRD-STAYS-001  
-**Version:** 1.1  
+**Version:** 1.2  
 **Status:** Approved for implementation  
 **Product:** House In Hands (https://www.houseinhands.com)  
 **Audience:** Product, engineering, operations, finance, hotel/shortlet operators  
@@ -29,7 +29,7 @@ This document is the source of truth for scope, actors, workflows, data, money m
 | ID | Goal | Success measure |
 |---|---|---|
 | G1 | Guests can find and book hotels and shortlets on HIH | Published stays appear on `/stays`; a signed-in guest can complete a paid booking |
-| G2 | Operators can run inventory like a small HMS | Rooms/units, calendars, bookings, guest chat, team, subsidiaries |
+| G2 | Operators can run inventory like a small HMS | Rooms/units, calendars, channel manager, bookings, guest chat, team, subsidiaries |
 | G3 | HIH earns a defined commission on every stay | Each property has percent **or** capped/fixed fee set by HIH admin |
 | G4 | Operators receive net funds and can cash out | After payment, net credits operator wallet; withdrawal uses saved business bank |
 | G5 | Confidential payout/business changes are controlled | Bank and confidential business updates require HIH admin review, email, and approval |
@@ -43,7 +43,7 @@ This document is the source of truth for scope, actors, workflows, data, money m
 
 ## 3. Out of scope (this release)
 
-- Channel manager sync to Airbnb, Booking.com, or Expedia (the **model** is Airbnb/Booking.com; live OTA sync is later).
+- Live OTA APIs that push rates and availability into Airbnb, Booking.com, or Expedia. Operators use the in-app channel manager, iCal import/export, and manual channel bookings.
 - Dynamic pricing engines, yield management, or competitor rate shopping.
 - Multi-currency. All stay money is **NGN**.
 - Self-serve hotel signup. **HIH admin creates** the main hotel/shortlet account.
@@ -103,7 +103,7 @@ Rules:
 |---|---|
 | `manage_property` | Edit listing details, photos, location, rules, custom fields |
 | `manage_rooms` | Create/edit hotel rooms (units) |
-| `manage_calendar` | Block/unblock dates |
+| `manage_calendar` | Block/unblock dates, channel manager, iCal import/export |
 | `manage_bookings` | View bookings, check-in/out, cancel unpaid holds |
 | `manage_chat` | Read and reply to guest/occupant chats |
 | `manage_team` | Invite team and assign subsidiaries (owner / main admin only in practice) |
@@ -259,7 +259,7 @@ guestPays         = gross
 |---|---|---|
 | ACC-1 | **Sales records** — each paid booking: dates, unit, guest, gross, fee, net, receipt number | P0 |
 | ACC-2 | **Customer records** — unique guests, stay count, last stay, total spent | P0 |
-| ACC-3 | **Receipts** — guest and operator can open the receipt for a paid booking | P0 |
+| ACC-3 | **Receipts** — guest and operator can open the receipt for a paid booking. The receipt shows House In Hand logo, business logo, business name, legal name, CAC, address, phone, authorised representative, stay dates, guest, booking channel, VAT, caution, and amount paid | P0 |
 | ACC-4 | **Accounting record / books** — wallet credits, platform fees, withdrawals, AI subscription payments | P0 |
 | ACC-5 | **Balance sheet snapshot** — available balance, pending withdrawals, total credited, total withdrawn, caution collected | P0 |
 | ACC-6 | **Chart of accounts** — operating cash, caution cash, bank, caution payable, VAT payable, equity, stay revenue, damage recovery, platform commission | P0 |
@@ -297,6 +297,16 @@ guestPays         = gross
 | CAU-4 | Either party may propose a refund percentage. When both consent, HIH processes that split instantly | P0 |
 | CAU-5 | Either party may escalate to House In Hands. The operator must upload proof of what the occupant damaged | P0 |
 | CAU-6 | HIH support decides the refund percentage. On approval the guest wallet is credited and any retained amount is released to the operator | P0 |
+
+### 6.11 Channel manager
+
+| ID | Requirement | Priority |
+|---|---|---|
+| CHM-1 | Each stay has a channel manager for House In Hands, Airbnb, Booking.com, Expedia, Google Hotels, walk-in, and other | P0 |
+| CHM-2 | Operators can export an iCal feed so other channels block dates booked or held on House In Hands | P0 |
+| CHM-3 | Operators can import a channel iCal URL. Imported dates lock the stay calendar | P0 |
+| CHM-4 | Operators can record a channel or walk-in booking. Those dates close for House In Hands guests | P0 |
+| CHM-5 | Paid House In Hands receipts name the booking channel | P0 |
 
 ---
 
@@ -429,16 +439,17 @@ Fee is snapshotted on the booking at payment time so later commission edits do n
 6. Overlapping dates for the same unit cannot be paid twice.  
 7. After payment, operator wallet increases by net; platform wallet increases by the fee, with descriptions.  
 8. Operator can open sales, customers, receipts, operational books, chart of accounts, trial balance, P&L, balance sheet, audit statement, and VAT return.  
-9. Guest can see past bookings, receipts, and start another booking.  
+9. Guest can see past bookings, branded receipts with business and House In Hand logos, and start another booking.  
 10. Guest and operator can chat on the property.  
 11. With AI subscribed, guest receives an automated answer grounded in property facts; without it, AI is unavailable.  
 12. Bank or confidential business updates stay pending until HIH admin approves; emails are sent.  
-13. Operator can withdraw available wallet funds to the approved business bank via the existing withdrawal flow.
-18. HIH admin can inspect every stay business, suspend or make properties unavailable with an emailed reason, manage business profiles, see sales, and credit guest compensation.  
+13. Operator can withdraw available wallet funds to the approved business bank via the existing withdrawal flow.  
 14. Long-term rental listings, leases, and rent payments continue to work unchanged.  
 15. Public stay pages show guest reviews and a cumulative rating.  
 16. Check-in and check-out require signed inventory from host and guest.  
-17. Eligible caution refunds credit the guest wallet instantly; disputes follow consent or HIH decision after proof.
+17. Eligible caution refunds credit the guest wallet instantly; disputes follow consent or HIH decision after proof.  
+18. HIH admin can inspect every stay business, suspend or make properties unavailable with an emailed reason, manage business profiles, see sales, and credit guest compensation.  
+19. Operator can connect channels, import/export calendars, and lock dates for Airbnb, Booking.com, walk-in, and other bookings.
 
 ---
 
@@ -464,6 +475,7 @@ Fee is snapshotted on the booking at payment time so later commission edits do n
 | Gross | Amount the guest pays |
 | Net | Gross minus HIH commission, credited to the operator |
 | Caution | Deposit collected with a hotel or shortlet booking and settled after checkout |
+| Channel manager | Operator tools that keep House In Hands, OTAs, and walk-in calendars from double-booking |
 | Cumulative rating | Average of public guest reviews for a stay |
 | Grace period | Minutes after checkout before the next guest may check in |
 | Platform wallet | HIH wallet that receives commissions and fees |

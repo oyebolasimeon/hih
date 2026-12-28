@@ -208,6 +208,26 @@ type ReceiptData = {
     rentAmount?: number;
     rentPeriod?: string;
   } | null;
+  hihLogoUrl?: string;
+  business: {
+    name: string;
+    legalName?: string;
+    cacNumber?: string;
+    businessAddress?: string;
+    authorizedRepName?: string;
+    phone?: string;
+    logoUrl?: string;
+  } | null;
+  stay: {
+    propertyName: string;
+    unitName: string;
+    checkIn: string;
+    checkOut: string;
+    nights: number;
+    guestName: string;
+    channelLabel: string;
+    address: string;
+  } | null;
   payee: { name: string; type: string } | null;
   payer: { name: string } | null;
   signatures: Array<{ role: string; name: string; signedAt?: string | null }>;
@@ -1086,6 +1106,73 @@ export default function PaymentsClient() {
             </div>
             {receipt ? (
               <div className="space-y-5">
+                <div className="flex items-center gap-3">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={receipt.hihLogoUrl || "/logo.png"}
+                    alt="House In Hand"
+                    className="h-11 w-11 rounded-md object-contain"
+                  />
+                  {receipt.business?.logoUrl ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={receipt.business.logoUrl}
+                      alt={receipt.business.name}
+                      className="h-11 w-11 rounded-md object-contain"
+                    />
+                  ) : null}
+                  <div>
+                    <p className="text-sm font-semibold">House In Hand</p>
+                    {receipt.business ? (
+                      <p className="text-sm text-muted">{receipt.business.name}</p>
+                    ) : null}
+                  </div>
+                </div>
+                {receipt.business ? (
+                  <div className="rounded-xl border border-border/60 p-4 text-sm">
+                    <p className="text-xs font-semibold uppercase tracking-wider text-muted">
+                      Business
+                    </p>
+                    <p className="font-semibold mt-1">{receipt.business.name}</p>
+                    {receipt.business.legalName ? (
+                      <p className="text-muted">Legal name: {receipt.business.legalName}</p>
+                    ) : null}
+                    {receipt.business.cacNumber ? (
+                      <p className="text-muted">CAC: {receipt.business.cacNumber}</p>
+                    ) : null}
+                    {receipt.business.businessAddress ? (
+                      <p className="text-muted">{receipt.business.businessAddress}</p>
+                    ) : null}
+                    {receipt.business.phone ? (
+                      <p className="text-muted">Phone: {receipt.business.phone}</p>
+                    ) : null}
+                    {receipt.business.authorizedRepName ? (
+                      <p className="text-muted">
+                        Authorised representative: {receipt.business.authorizedRepName}
+                      </p>
+                    ) : null}
+                  </div>
+                ) : null}
+                {receipt.stay ? (
+                  <div className="rounded-xl border border-border/60 p-4 text-sm">
+                    <p className="text-xs font-semibold uppercase tracking-wider text-muted">
+                      Stay
+                    </p>
+                    <p className="font-semibold mt-1">
+                      {receipt.stay.propertyName}
+                      {receipt.stay.unitName ? ` · ${receipt.stay.unitName}` : ""}
+                    </p>
+                    <p className="text-muted">
+                      {receipt.stay.checkIn} → {receipt.stay.checkOut} · {receipt.stay.nights}{" "}
+                      night(s)
+                    </p>
+                    {receipt.stay.address ? (
+                      <p className="text-muted">{receipt.stay.address}</p>
+                    ) : null}
+                    <p>Guest: {receipt.stay.guestName}</p>
+                    <p>Channel: {receipt.stay.channelLabel}</p>
+                  </div>
+                ) : null}
                 {receipt.listing ? (
                   <div className="rounded-xl border border-border/60 overflow-hidden">
                     <div className="px-4 py-3 bg-gradient-to-r from-brand/10 to-teal/10 border-b border-border/60">
@@ -1170,15 +1257,17 @@ export default function PaymentsClient() {
                       <dd>{receipt.rentPeriodLabel}</dd>
                     </div>
                   ) : null}
-                  <div className="sm:col-span-2">
-                    <dt className="text-muted">Legal handler</dt>
-                    <dd className="font-semibold text-brand-dark">
-                      {formatLegalHandler(
-                        receipt.legalProvider,
-                        receipt.legalCompanyName
-                      )}
-                    </dd>
-                  </div>
+                  {receipt.legalProvider ? (
+                    <div className="sm:col-span-2">
+                      <dt className="text-muted">Legal handler</dt>
+                      <dd className="font-semibold text-brand-dark">
+                        {formatLegalHandler(
+                          receipt.legalProvider,
+                          receipt.legalCompanyName
+                        )}
+                      </dd>
+                    </div>
+                  ) : null}
                 </dl>
 
                 <div className="rounded-lg border border-border/60 overflow-hidden">

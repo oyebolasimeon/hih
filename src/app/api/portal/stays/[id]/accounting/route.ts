@@ -32,7 +32,9 @@ export async function GET(_req: Request, ctx: Ctx) {
     { name: string; email: string; stays: number; spent: number; lastStay: Date }
   >();
   for (const booking of bookings) {
-    const key = String(booking.guestUserId);
+    const key = booking.guestUserId
+      ? String(booking.guestUserId)
+      : booking.guestEmail || String(booking._id);
     const current = customers.get(key) || {
       name: booking.guestName,
       email: booking.guestEmail,
@@ -76,9 +78,11 @@ export async function GET(_req: Request, ctx: Ctx) {
       .filter((b) => b.receiptNumber)
       .map((b) => ({
         bookingId: String(b._id),
+        paymentId: b.paymentId ? String(b.paymentId) : null,
         receiptNumber: b.receiptNumber,
         guestName: b.guestName,
         amount: b.grossAmount,
+        channel: b.channel || "hih",
         paidAt: b.updatedAt,
       })),
     ledger: ledger.map((tx) => ({

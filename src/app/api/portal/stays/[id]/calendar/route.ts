@@ -45,7 +45,7 @@ export async function GET(req: Request, ctx: Ctx) {
     propertyId: access.property._id,
     status: { $in: ["pending_payment", "confirmed", "checked_in"] },
   })
-    .select("unitId checkIn checkOut status guestName")
+    .select("unitId checkIn checkOut status guestName channel")
     .lean();
 
   return NextResponse.json({
@@ -64,6 +64,7 @@ export async function GET(req: Request, ctx: Ctx) {
       checkOut: b.checkOut,
       status: b.status,
       guestName: b.guestName,
+      channel: b.channel || "hih",
     })),
   });
 }

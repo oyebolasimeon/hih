@@ -28,6 +28,23 @@ type Stay = {
   amenities: string[];
   rules: string;
   images: { url: string; publicId?: string }[];
+  logoUrl?: string;
+  businessInfo?: {
+    legalName?: string;
+    cacNumber?: string;
+    businessAddress?: string;
+    authorizedRepName?: string;
+    phone?: string;
+  };
+  channels?: Array<{
+    key: string;
+    name: string;
+    enabled: boolean;
+    listingUrl?: string;
+    icalImportUrl?: string;
+    lastSyncedAt?: string | null;
+  }>;
+  icalExportUrl?: string;
   customFields: { label: string; value: string }[];
   checkInTime: string;
   checkOutTime: string;
@@ -57,6 +74,7 @@ const TABS = [
   "details",
   "rooms",
   "calendar",
+  "channels",
   "bookings",
   "chat",
   "team",
@@ -175,6 +193,9 @@ export default function StaysHostClient() {
             <RoomsPanel stay={stay} units={units} onChanged={() => loadStay(stay.id)} />
           ) : null}
           {tab === "calendar" ? <CalendarPanel stay={stay} units={units} /> : null}
+          {tab === "channels" ? (
+            <ChannelsPanel stay={stay} units={units} onChanged={() => loadStay(stay.id)} />
+          ) : null}
           {tab === "bookings" ? <BookingsPanel stayId={stay.id} /> : null}
           {tab === "chat" ? <ChatPanel stayId={stay.id} /> : null}
           {tab === "team" ? (
@@ -225,6 +246,7 @@ function StayDetailsForm({
         totalRooms: form.totalRooms != null ? Number(form.totalRooms) : undefined,
         nightlyAmount: form.nightlyAmount != null ? Number(form.nightlyAmount) : undefined,
         cautionFee: form.cautionFee != null ? Number(form.cautionFee) : undefined,
+        logoUrl: form.logoUrl || "",
         roomsCount: form.roomsCount != null ? Number(form.roomsCount) : undefined,
         beds: form.beds != null ? Number(form.beds) : undefined,
         tvs: form.tvs != null ? Number(form.tvs) : undefined,
@@ -255,6 +277,18 @@ function StayDetailsForm({
       ...current,
       images: [...(current.images || []), { url: data.url, publicId: data.publicId }],
     }));
+  }
+
+  async function uploadLogo(file: File) {
+    const body = new FormData();
+    body.append("file", file);
+    const res = await fetch("/api/portal/stays/upload", { method: "POST", body });
+    const data = await res.json();
+    if (!res.ok) {
+      onError(data.error || "Logo upload failed.");
+      return;
+    }
+    setForm((current) => ({ ...current, logoUrl: data.url }));
   }
 
   function useCurrentLocation() {
@@ -327,6 +361,28 @@ function StayDetailsForm({
           </>
         )}
         <input className="app-input sm:col-span-2" value={(form.customFields || []).map((f) => `${f.label}: ${f.value}`).join(" | ")} placeholder="Custom fields as Label: Value | Label: Value" onChange={(e) => setForm({ ...form, customFields: e.target.value.split("|").map((part) => { const [label, ...rest] = part.split(":"); return { label: (label || "").trim(), value: rest.join(":").trim() }; }).filter((f) => f.label) })} />
+        <label className="text-sm sm:col-span-2">
+          Business logo for receipts
+          <input
+            className="mt-1 block"
+            type="file"
+            accept="image/*"
+            onChange={(e) => e.target.files?.[0] && uploadLogo(e.target.files[0])}
+          />
+        </label>
+        {form.logoUrl ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={form.logoUrl} alt="Business logo" className="h-16 w-16 rounded-sm object-contain" />
+        ) : (
+          <p className="text-sm text-muted">Receipts use the first property photo until a logo is uploaded.</p>
+        )}
+        {stay.businessInfo?.legalName || stay.businessInfo?.cacNumber ? (
+          <p className="sm:col-span-2 text-sm text-muted">
+            Receipts show {stay.businessInfo.legalName || stay.name}
+            {stay.businessInfo.cacNumber ? ` · CAC ${stay.businessInfo.cacNumber}` : ""}
+            {stay.businessInfo.phone ? ` · ${stay.businessInfo.phone}` : ""}
+          </p>
+        ) : null}
         <input type="file" accept="image/*" onChange={(e) => e.target.files?.[0] && upload(e.target.files[0])} />
         <div className="sm:col-span-2 flex flex-wrap gap-2">
           {(form.images || []).map((image) => (
@@ -480,7 +536,7 @@ function CalendarPanel({ stay, units }: { stay: Stay; units: Unit[] }) {
 }
 
 function BookingsPanel({ stayId }: { stayId: string }) {
-  const [rows, setRows] = useState<Array<Record<string, string | number>>>([]);
+  const [rows, setRows] = useState<Array<Record<string, string | number | null>>>([]);
   const [activeId, setActiveId] = useState("");
   const [itemsText, setItemsText] = useState("Bed:1:good\nTV:1:good\nKeys:1:good");
   const [signedName, setSignedName] = useState("");
@@ -557,9 +613,19 @@ function BookingsPanel({ stayId }: { stayId: string }) {
         <div key={String(row.id)} className="app-card p-4 text-sm">
           <button type="button" className="text-left" onClick={() => setActiveId(String(row.id))}>
             {String(row.guestName)} · {String(row.unitName)} · {String(row.checkIn).slice(0, 10)} →{" "}
-            {String(row.checkOut).slice(0, 10)} · {String(row.status)} · ₦
+            {String(row.checkOut).slice(0, 10)} · {String(row.status)} · {String(row.channel || "hih")} · ₦
             {Number(row.grossAmount).toLocaleString()}
           </button>
+          {row.paymentId ? (
+            <p className="mt-2">
+              <a
+                href={`/api/portal/payments/${String(row.paymentId)}/receipt/pdf`}
+                className="text-teal underline"
+              >
+                Download receipt {row.receiptNumber ? String(row.receiptNumber) : ""}
+              </a>
+            </p>
+          ) : null}
           {activeId === String(row.id) ? (
             <div className="mt-3 space-y-2">
               <textarea className="app-input min-h-20" value={itemsText} onChange={(e) => setItemsText(e.target.value)} />
@@ -802,9 +868,9 @@ function TeamPanel({ stay, subsidiaries }: { stay: Stay; subsidiaries: Stay[] })
 
 function BooksPanel({ stayId }: { stayId: string }) {
   const [data, setData] = useState<{
-    sales: Array<{ id: string; guestName: string; grossAmount: number; netAmount: number; receiptNumber?: string | null }>;
+    sales: Array<{ id: string; guestName: string; grossAmount: number; netAmount: number; receiptNumber?: string | null; paymentId?: string | null; channel?: string }>;
     customers: Array<{ email: string; stays: number; spent: number }>;
-    receipts: Array<{ receiptNumber: string; amount: number }>;
+    receipts: Array<{ receiptNumber: string; amount: number; paymentId?: string | null }>;
     ledger: Array<{ description: string; amount: number; direction: string }>;
     balanceSheet: Record<string, number | string | null>;
   } | null>(null);
@@ -828,7 +894,14 @@ function BooksPanel({ stayId }: { stayId: string }) {
         <h3 className="font-semibold">Sales records</h3>
         {data.sales.map((row) => (
           <p key={row.id} className="text-sm">
-            {row.guestName} · ₦{row.grossAmount.toLocaleString()} · net ₦{row.netAmount.toLocaleString()} · {row.receiptNumber || "no receipt"}
+            {row.guestName} · ₦{row.grossAmount.toLocaleString()} · net ₦{row.netAmount.toLocaleString()} · {row.channel || "hih"} ·{" "}
+            {row.paymentId ? (
+              <a className="text-teal underline" href={`/api/portal/payments/${row.paymentId}/receipt/pdf`}>
+                {row.receiptNumber || "receipt"}
+              </a>
+            ) : (
+              row.receiptNumber || "no receipt"
+            )}
           </p>
         ))}
       </div>
@@ -846,6 +919,229 @@ function BooksPanel({ stayId }: { stayId: string }) {
           <p key={`${row.description}-${index}`} className="text-sm">
             {row.direction} · ₦{row.amount.toLocaleString()} · {row.description}
           </p>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function ChannelsPanel({
+  stay,
+  units,
+  onChanged,
+}: {
+  stay: Stay;
+  units: Unit[];
+  onChanged: () => void;
+}) {
+  const [channels, setChannels] = useState(stay.channels || []);
+  const [icalExportUrl, setIcalExportUrl] = useState(stay.icalExportUrl || "");
+  const [bookings, setBookings] = useState<Array<Record<string, string | number | null>>>([]);
+  const [message, setMessage] = useState("");
+  const [unitId, setUnitId] = useState(units[0]?.id || "");
+  const [channel, setChannel] = useState("airbnb");
+  const [checkIn, setCheckIn] = useState("");
+  const [checkOut, setCheckOut] = useState("");
+  const [guestName, setGuestName] = useState("");
+  const [guestEmail, setGuestEmail] = useState("");
+  const [reservationId, setReservationId] = useState("");
+
+  async function load() {
+    const res = await fetch(`/api/portal/stays/${stay.id}/channels`);
+    const data = await res.json();
+    if (!res.ok) {
+      setMessage(data.error || "Could not load channels.");
+      return;
+    }
+    setChannels(data.channels || []);
+    setIcalExportUrl(data.icalExportUrl || "");
+    setBookings(data.bookings || []);
+  }
+
+  useEffect(() => {
+    load();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [stay.id]);
+
+  async function save() {
+    const res = await fetch(`/api/portal/stays/${stay.id}/channels`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ channels }),
+    });
+    const data = await res.json();
+    setMessage(res.ok ? "Channels saved." : data.error);
+    if (res.ok) {
+      setIcalExportUrl(data.icalExportUrl || icalExportUrl);
+      onChanged();
+    }
+  }
+
+  async function sync(channelKey: string) {
+    const res = await fetch(`/api/portal/stays/${stay.id}/channels`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "sync", channel: channelKey, unitId: unitId || undefined }),
+    });
+    const data = await res.json();
+    setMessage(res.ok ? `Imported ${data.imported} blocked date range(s).` : data.error);
+    if (res.ok) load();
+  }
+
+  async function addBooking() {
+    const res = await fetch(`/api/portal/stays/${stay.id}/channels`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        action: "create_booking",
+        channel,
+        unitId: unitId || undefined,
+        checkIn,
+        checkOut,
+        guestName,
+        guestEmail,
+        channelReservationId: reservationId,
+      }),
+    });
+    const data = await res.json();
+    setMessage(res.ok ? "Channel booking saved and dates locked." : data.error);
+    if (res.ok) {
+      setGuestName("");
+      setReservationId("");
+      load();
+    }
+  }
+
+  async function cancelBooking(bookingId: string) {
+    const res = await fetch(`/api/portal/stays/${stay.id}/channels`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "cancel_booking", bookingId }),
+    });
+    const data = await res.json();
+    setMessage(res.ok ? "Channel booking cancelled." : data.error);
+    if (res.ok) load();
+  }
+
+  return (
+    <div className="space-y-4">
+      {message ? <p className="text-sm text-teal">{message}</p> : null}
+      <div className="app-card space-y-3 p-4">
+        <h3 className="font-semibold">Channel manager</h3>
+        <p className="text-sm text-muted">
+          Connect Airbnb, Booking.com, Expedia, walk-in, and other calendars. Export this House In Hands
+          calendar so other channels stay blocked when a guest books here.
+        </p>
+        {icalExportUrl ? (
+          <p className="break-all text-sm">
+            iCal export:{" "}
+            <a className="text-teal underline" href={icalExportUrl}>
+              {icalExportUrl}
+            </a>
+          </p>
+        ) : null}
+        {stay.kind === "hotel" ? (
+          <Select
+            value={unitId}
+            onChange={setUnitId}
+            options={units.map((unit) => ({ value: unit.id, label: unit.name }))}
+          />
+        ) : null}
+        {channels.map((row, index) => (
+          <div key={row.key} className="grid gap-2 rounded-sm border border-sand p-3 sm:grid-cols-2">
+            <p className="font-medium sm:col-span-2">
+              {row.name} {row.enabled ? "" : "· paused"}
+            </p>
+            <label className="text-sm">
+              <input
+                type="checkbox"
+                checked={row.enabled}
+                onChange={(e) =>
+                  setChannels((current) =>
+                    current.map((item, i) => (i === index ? { ...item, enabled: e.target.checked } : item))
+                  )
+                }
+              />{" "}
+              Enabled
+            </label>
+            <input
+              className="app-input"
+              placeholder="Listing URL"
+              value={row.listingUrl || ""}
+              onChange={(e) =>
+                setChannels((current) =>
+                  current.map((item, i) => (i === index ? { ...item, listingUrl: e.target.value } : item))
+                )
+              }
+            />
+            {row.key !== "hih" && row.key !== "walk_in" ? (
+              <>
+                <input
+                  className="app-input sm:col-span-2"
+                  placeholder="iCal import URL"
+                  value={row.icalImportUrl || ""}
+                  onChange={(e) =>
+                    setChannels((current) =>
+                      current.map((item, i) =>
+                        i === index ? { ...item, icalImportUrl: e.target.value } : item
+                      )
+                    )
+                  }
+                />
+                <button type="button" className="app-btn-secondary" onClick={() => sync(row.key)}>
+                  Sync calendar
+                </button>
+                <p className="text-xs text-muted self-center">
+                  {row.lastSyncedAt ? `Last synced ${String(row.lastSyncedAt).slice(0, 16)}` : "Not synced yet"}
+                </p>
+              </>
+            ) : null}
+          </div>
+        ))}
+        <button type="button" className="app-btn-primary" onClick={save}>
+          Save channels
+        </button>
+      </div>
+
+      <div className="app-card grid gap-2 p-4 sm:grid-cols-2">
+        <h3 className="font-semibold sm:col-span-2">Add a channel or walk-in booking</h3>
+        <Select
+          value={channel}
+          onChange={setChannel}
+          options={[
+            { value: "airbnb", label: "Airbnb" },
+            { value: "booking.com", label: "Booking.com" },
+            { value: "expedia", label: "Expedia" },
+            { value: "google", label: "Google Hotels" },
+            { value: "walk_in", label: "Walk-in" },
+            { value: "other", label: "Other" },
+          ]}
+        />
+        <input className="app-input" value={guestName} onChange={(e) => setGuestName(e.target.value)} placeholder="Guest name" />
+        <input className="app-input" value={guestEmail} onChange={(e) => setGuestEmail(e.target.value)} placeholder="Guest email" />
+        <input className="app-input" value={reservationId} onChange={(e) => setReservationId(e.target.value)} placeholder="Channel reservation ID" />
+        <DateField label="Check-in" value={checkIn} onChange={setCheckIn} />
+        <DateField label="Check-out" value={checkOut} onChange={setCheckOut} />
+        <button type="button" className="app-btn-primary" onClick={addBooking}>
+          Lock dates for this booking
+        </button>
+      </div>
+
+      <div className="app-card space-y-2 p-4">
+        <h3 className="font-semibold">Channel bookings</h3>
+        {bookings.length === 0 ? <p className="text-sm text-muted">No channel bookings yet.</p> : null}
+        {bookings.map((row) => (
+          <div key={String(row.id)} className="flex flex-wrap items-center justify-between gap-2 text-sm">
+            <p>
+              {String(row.guestName)} · {String(row.channel)} · {String(row.checkIn).slice(0, 10)} →{" "}
+              {String(row.checkOut).slice(0, 10)} · {String(row.status)}
+            </p>
+            {row.status !== "cancelled" ? (
+              <button type="button" className="app-btn-secondary" onClick={() => cancelBooking(String(row.id))}>
+                Cancel
+              </button>
+            ) : null}
+          </div>
         ))}
       </div>
     </div>

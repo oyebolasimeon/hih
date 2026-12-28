@@ -18,6 +18,34 @@ export type ReceiptPropertyDetails = {
   rentPeriod?: string;
 };
 
+export type ReceiptBusinessDetails = {
+  name: string;
+  legalName?: string;
+  cacNumber?: string;
+  businessAddress?: string;
+  authorizedRepName?: string;
+  phone?: string;
+  logoUrl?: string;
+};
+
+export type ReceiptStayDetails = {
+  propertyName: string;
+  unitName?: string;
+  kind?: string;
+  checkIn?: string;
+  checkOut?: string;
+  nights?: number;
+  guestName?: string;
+  guestEmail?: string;
+  guestPhone?: string;
+  channelLabel?: string;
+  channelReservationId?: string;
+  vatAmount?: number;
+  vatRate?: number;
+  checkInTime?: string;
+  checkOutTime?: string;
+};
+
 export type ReceiptDocumentInput = {
   title: string;
   receiptNumber: string;
@@ -27,6 +55,8 @@ export type ReceiptDocumentInput = {
   propertyTitle?: string;
   propertyAddress?: string;
   propertyDetails?: ReceiptPropertyDetails;
+  business?: ReceiptBusinessDetails;
+  stay?: ReceiptStayDetails;
   legalHandler?: string;
   legalProvider?: "hih" | "own_legal";
   reference?: string;
@@ -61,10 +91,27 @@ function brandLogoPath() {
   return fs.existsSync(logo) ? logo : null;
 }
 
+async function loadRemoteImage(url?: string | null): Promise<Buffer | null> {
+  const value = (url || "").trim();
+  if (!/^https?:\/\//i.test(value)) return null;
+  try {
+    const res = await fetch(value, { signal: AbortSignal.timeout(8000) });
+    if (!res.ok) return null;
+    const type = res.headers.get("content-type") || "";
+    if (type && !type.startsWith("image/")) return null;
+    const buf = Buffer.from(await res.arrayBuffer());
+    if (!buf.length || buf.length > 2_500_000) return null;
+    return buf;
+  } catch {
+    return null;
+  }
+}
+
 function drawBrandHeader(
   doc: PDFKit.PDFDocument,
   subtitle: string,
-  headerHeight = 96
+  headerHeight = 96,
+  business?: { name?: string; logo?: Buffer | null }
 ) {
   doc.rect(0, 0, doc.page.width, headerHeight).fill(COLORS.navy);
   doc.rect(0, headerHeight, doc.page.width, 4).fill(COLORS.teal);
@@ -86,6 +133,27 @@ function drawBrandHeader(
     .fontSize(10)
     .fillColor("#CFE7E7")
     .text(subtitle, textX, 56, { lineBreak: false });
+
+  if (business?.name || business?.logo) {
+    const right = doc.page.width - PAGE.right;
+    if (business.logo) {
+      try {
+        doc.image(business.logo, right - 40, 26, { width: 40, height: 40 });
+      } catch {
+        /* skip unreadable business logo */
+      }
+    }
+    if (business.name) {
+      doc
+        .fillColor("#F4E9D8")
+        .fontSize(11)
+        .text(business.name, PAGE.left + 240, business.logo ? 72 : 32, {
+          width: PAGE.width - 240 - (business.logo ? 52 : 0),
+          align: "right",
+          lineBreak: false,
+        });
+    }
+  }
 }
 
 function formatMoney(amount: number, currency = "NGN") {
@@ -141,6 +209,10 @@ function drawRoundedBox(
 export async function generateReceiptPdf(
   input: ReceiptDocumentInput
 ): Promise<Buffer> {
+  const businessLogo = await loadRemoteImage(input.business?.logoUrl);
+  const hasBusiness = Boolean(input.business?.name || businessLogo);
+  const headerHeight = hasBusiness ? 108 : 96;
+
   return new Promise((resolve, reject) => {
     const doc = new PDFDocument({ size: "A4", margin: 48 });
     const chunks: Buffer[] = [];
@@ -148,24 +220,27 @@ export async function generateReceiptPdf(
     doc.on("end", () => resolve(Buffer.concat(chunks)));
     doc.on("error", reject);
 
-    drawBrandHeader(doc, "Official payment receipt");
+    drawBrandHeader(doc, "Official payment receipt", headerHeight, {
+      name: input.business?.name,
+      logo: businessLogo,
+    });
 
     doc
       .fillColor(COLORS.white)
       .fontSize(9)
-      .text(input.receiptNumber, PAGE.left, 32, {
+      .text(input.receiptNumber, PAGE.left, hasBusiness ? 78 : 32, {
         width: PAGE.width,
-        align: "right",
+        align: hasBusiness ? "left" : "right",
       });
     doc
       .fontSize(8)
       .fillColor("#CFE7E7")
-      .text(`Issued ${formatDate(input.issuedAt)}`, PAGE.left, 46, {
+      .text(`Issued ${formatDate(input.issuedAt)}`, PAGE.left, hasBusiness ? 92 : 46, {
         width: PAGE.width,
-        align: "right",
+        align: hasBusiness ? "left" : "right",
       });
 
-    let y = 118;
+    let y = headerHeight + 22;
     doc.fillColor(COLORS.navy).fontSize(20).text(input.title, PAGE.left, y);
     y += 30;
     doc
@@ -173,6 +248,89 @@ export async function generateReceiptPdf(
       .fontSize(10)
       .text(input.purposeLabel, PAGE.left, y);
     y += 22;
+
+    if (input.business) {
+      const lines = [
+        input.business.legalName && input.business.legalName !== input.business.name
+          ? `Legal name: ${input.business.legalName}`
+          : "",
+        input.business.cacNumber ? `CAC: ${input.business.cacNumber}` : "",
+        input.business.businessAddress ? input.business.businessAddress : "",
+        input.business.phone ? `Phone: ${input.business.phone}` : "",
+        input.business.authorizedRepName
+          ? `Authorised representative: ${input.business.authorizedRepName}`
+          : "",
+      ].filter(Boolean);
+      const boxHeight = 52 + lines.length * 14;
+      y = ensureSpace(doc, y, boxHeight + 8);
+      drawRoundedBox(doc, PAGE.left, y, PAGE.width, boxHeight, COLORS.cream, COLORS.sand);
+      let innerY = y + 12;
+      innerY = drawSectionTitle(doc, "Business", innerY);
+      if (businessLogo) {
+        try {
+          doc.image(businessLogo, PAGE.left + 16, innerY, { width: 28, height: 28 });
+        } catch {
+          /* skip */
+        }
+      }
+      doc
+        .fillColor(COLORS.navy)
+        .fontSize(13)
+        .text(input.business.name, PAGE.left + (businessLogo ? 52 : 16), innerY, {
+          width: PAGE.width - (businessLogo ? 68 : 32),
+        });
+      innerY += businessLogo ? 32 : 20;
+      for (const line of lines) {
+        doc
+          .fillColor(COLORS.muted)
+          .fontSize(9)
+          .text(line, PAGE.left + 16, innerY, { width: PAGE.width - 32 });
+        innerY += 14;
+      }
+      y += boxHeight + 16;
+    }
+
+    if (input.stay) {
+      const stayLines = [
+        input.stay.unitName ? `Room / unit: ${input.stay.unitName}` : "",
+        input.stay.checkIn && input.stay.checkOut
+          ? `Stay: ${input.stay.checkIn} to ${input.stay.checkOut}${
+              input.stay.nights ? ` · ${input.stay.nights} night(s)` : ""
+            }`
+          : "",
+        input.stay.checkInTime || input.stay.checkOutTime
+          ? `Check-in ${input.stay.checkInTime || "—"} · Check-out ${input.stay.checkOutTime || "—"}`
+          : "",
+        input.stay.guestName ? `Guest: ${input.stay.guestName}` : "",
+        input.stay.guestEmail ? `Guest email: ${input.stay.guestEmail}` : "",
+        input.stay.guestPhone ? `Guest phone: ${input.stay.guestPhone}` : "",
+        input.stay.channelLabel ? `Booking channel: ${input.stay.channelLabel}` : "",
+        input.stay.channelReservationId
+          ? `Channel reservation: ${input.stay.channelReservationId}`
+          : "",
+        input.stay.vatRate
+          ? `VAT ${input.stay.vatRate}% included in stay charges`
+          : "",
+      ].filter(Boolean);
+      const boxHeight = 48 + stayLines.length * 14;
+      y = ensureSpace(doc, y, boxHeight + 8);
+      drawRoundedBox(doc, PAGE.left, y, PAGE.width, boxHeight, COLORS.white, COLORS.sand);
+      let innerY = y + 12;
+      innerY = drawSectionTitle(doc, "Stay", innerY);
+      doc
+        .fillColor(COLORS.navy)
+        .fontSize(13)
+        .text(input.stay.propertyName, PAGE.left + 16, innerY, { width: PAGE.width - 32 });
+      innerY += 20;
+      for (const line of stayLines) {
+        doc
+          .fillColor(COLORS.muted)
+          .fontSize(9)
+          .text(line, PAGE.left + 16, innerY, { width: PAGE.width - 32 });
+        innerY += 14;
+      }
+      y += boxHeight + 16;
+    }
 
     // Property block
     if (input.propertyTitle) {

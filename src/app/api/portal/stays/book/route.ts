@@ -118,6 +118,7 @@ export async function POST(req: Request) {
     propertyId: property._id,
     unitId: unit?._id,
     guestUserId: user.id,
+    channel: "hih",
     guestProfileId: profile?._id,
     kind: property.kind,
     propertyName: property.name,

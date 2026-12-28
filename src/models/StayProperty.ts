@@ -34,6 +34,24 @@ export interface IStayBusinessInfo {
   phone?: string;
 }
 
+export type StayChannelKey =
+  | "hih"
+  | "airbnb"
+  | "booking.com"
+  | "expedia"
+  | "google"
+  | "walk_in"
+  | "other";
+
+export interface IStayChannel {
+  key: StayChannelKey;
+  name: string;
+  enabled: boolean;
+  listingUrl?: string;
+  icalImportUrl?: string;
+  lastSyncedAt?: Date;
+}
+
 export interface IStayProperty {
   _id: mongoose.Types.ObjectId;
   kind: StayKind;
@@ -48,6 +66,9 @@ export interface IStayProperty {
   statusReason: string;
   location: IStayLocation;
   images: IStayImage[];
+  logoUrl?: string;
+  icalExportToken?: string;
+  channels: IStayChannel[];
   amenities: string[];
   rules: string;
   customFields: IStayCustomField[];
@@ -148,6 +169,25 @@ const StayPropertySchema = new Schema<IStayProperty>(
     statusReason: { type: String, default: "", trim: true },
     location: { type: StayLocationSchema, default: () => ({}) },
     images: { type: [StayImageSchema], default: [] },
+    logoUrl: { type: String, trim: true },
+    icalExportToken: { type: String, trim: true, index: true },
+    channels: {
+      type: [
+        {
+          key: {
+            type: String,
+            enum: ["hih", "airbnb", "booking.com", "expedia", "google", "walk_in", "other"],
+            required: true,
+          },
+          name: { type: String, required: true, trim: true },
+          enabled: { type: Boolean, default: true },
+          listingUrl: { type: String, trim: true },
+          icalImportUrl: { type: String, trim: true },
+          lastSyncedAt: { type: Date },
+        },
+      ],
+      default: [],
+    },
     amenities: { type: [String], default: [] },
     rules: { type: String, default: "", trim: true },
     customFields: { type: [StayCustomFieldSchema], default: [] },

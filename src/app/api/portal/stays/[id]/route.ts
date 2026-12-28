@@ -4,6 +4,7 @@ import { connectDB } from "@/lib/db";
 import { getStayAccess, hasStayPermission } from "@/lib/stay-access";
 import { applyLocationPatch, stayPropertyPatchSchema } from "@/lib/stay-input";
 import { serializeStayProperty, serializeStayUnit } from "@/lib/stay-serialize";
+import { ensureStayChannelSetup, stayIcalExportUrl } from "@/lib/stay-channels";
 import { StayUnit } from "@/models/StayUnit";
 import { StayProperty } from "@/models/StayProperty";
 
@@ -18,14 +19,18 @@ export async function GET(_req: Request, ctx: Ctx) {
   if (!access) {
     return NextResponse.json({ error: "Stay not found." }, { status: 404 });
   }
+  const property = await ensureStayChannelSetup(access.property);
   const [units, subsidiaries] = await Promise.all([
-    StayUnit.find({ propertyId: access.property._id }).sort({ createdAt: 1 }),
-    StayProperty.find({ parentId: access.property._id }).sort({ name: 1 }),
+    StayUnit.find({ propertyId: property._id }).sort({ createdAt: 1 }),
+    StayProperty.find({ parentId: property._id }).sort({ name: 1 }),
   ]);
   return NextResponse.json({
-    stay: serializeStayProperty(access.property, {
+    stay: serializeStayProperty(property, {
       isOwner: access.isOwner,
       permissions: access.permissions,
+      channels: property.channels || [],
+      icalExportToken: property.icalExportToken || "",
+      icalExportUrl: stayIcalExportUrl(String(property._id), property.icalExportToken || ""),
     }),
     units: units.map(serializeStayUnit),
     subsidiaries: subsidiaries.map((row) => serializeStayProperty(row)),
@@ -78,6 +83,7 @@ export async function PATCH(req: Request, ctx: Ctx) {
   if (data.lightAvailability != null) property.lightAvailability = data.lightAvailability;
   if (data.security != null) property.security = data.security;
   if (data.parking != null) property.parking = data.parking;
+  if (data.logoUrl != null) property.logoUrl = data.logoUrl;
   await property.save();
 
   return NextResponse.json({ stay: serializeStayProperty(property) });

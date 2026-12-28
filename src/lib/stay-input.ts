@@ -42,6 +42,7 @@ export const stayPropertyPatchSchema = z.object({
   lightAvailability: z.string().trim().max(80).optional(),
   security: z.string().trim().max(160).optional(),
   parking: z.string().trim().max(160).optional(),
+  logoUrl: z.string().trim().url().optional().or(z.literal("")),
 });
 
 export function applyLocationPatch(

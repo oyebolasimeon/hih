@@ -13,6 +13,7 @@ import { getActiveProfile } from "@/lib/profile-context";
 
 export async function ensureCautionCase(booking: InstanceType<typeof StayBooking>) {
   if (!booking.cautionFee || booking.cautionFee <= 0) return null;
+  if (!booking.guestUserId) return null;
   const property = await StayProperty.findById(booking.propertyId);
   if (!property) return null;
   return StayCautionCase.findOneAndUpdate(

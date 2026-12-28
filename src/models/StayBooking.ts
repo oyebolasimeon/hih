@@ -8,11 +8,22 @@ export type StayBookingStatus =
   | "checked_out"
   | "cancelled";
 
+export type StayBookingChannel =
+  | "hih"
+  | "airbnb"
+  | "booking.com"
+  | "expedia"
+  | "google"
+  | "walk_in"
+  | "other";
+
 export interface IStayBooking {
   _id: mongoose.Types.ObjectId;
   propertyId: mongoose.Types.ObjectId;
   unitId?: mongoose.Types.ObjectId;
-  guestUserId: mongoose.Types.ObjectId;
+  guestUserId?: mongoose.Types.ObjectId;
+  channel: StayBookingChannel;
+  channelReservationId?: string;
   guestProfileId?: mongoose.Types.ObjectId;
   kind: StayKind;
   propertyName: string;
@@ -57,9 +68,15 @@ const StayBookingSchema = new Schema<IStayBooking>(
     guestUserId: {
       type: Schema.Types.ObjectId,
       ref: "User",
-      required: true,
       index: true,
     },
+    channel: {
+      type: String,
+      enum: ["hih", "airbnb", "booking.com", "expedia", "google", "walk_in", "other"],
+      default: "hih",
+      index: true,
+    },
+    channelReservationId: { type: String, trim: true },
     guestProfileId: { type: Schema.Types.ObjectId, ref: "Profile" },
     kind: { type: String, enum: ["hotel", "shortlet"], required: true },
     propertyName: { type: String, required: true, trim: true },
