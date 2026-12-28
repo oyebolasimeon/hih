@@ -4,7 +4,8 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import type { ReactNode } from "react";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 
 export type MobileNavItem = {
   href: string;
@@ -34,6 +35,11 @@ export default function MobileNavDrawer({
 }: Props) {
   const pathname = usePathname();
   const reduce = useReducedMotion();
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   useEffect(() => {
     if (open) {
@@ -45,6 +51,15 @@ export default function MobileNavDrawer({
       document.body.style.overflow = "";
     };
   }, [open]);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open, onClose]);
 
   function isActive(link: MobileNavItem) {
     return link.exact
@@ -70,21 +85,26 @@ export default function MobileNavDrawer({
     );
   }
 
-  return (
+  if (!mounted) return null;
+
+  return createPortal(
     <AnimatePresence>
       {open ? (
         <>
           <motion.button
             type="button"
             aria-label="Close menu"
-            className="fixed inset-0 z-40 bg-navy/50 backdrop-blur-sm lg:hidden"
+            className="fixed inset-0 z-[80] bg-navy/50 backdrop-blur-sm lg:hidden"
             initial={reduce ? false : { opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={reduce ? undefined : { opacity: 0 }}
             onClick={onClose}
           />
           <motion.aside
-            className="fixed inset-y-0 left-0 z-50 flex w-[min(100%,18rem)] flex-col border-r border-border bg-surface shadow-xl lg:hidden"
+            role="dialog"
+            aria-modal="true"
+            aria-label={title}
+            className="fixed inset-y-0 left-0 z-[90] flex h-dvh w-[min(100%,20rem)] flex-col border-r border-border bg-surface shadow-xl lg:hidden"
             initial={reduce ? false : { x: "-100%" }}
             animate={{ x: 0 }}
             exit={reduce ? undefined : { x: "-100%" }}
@@ -127,11 +147,14 @@ export default function MobileNavDrawer({
             </nav>
 
             {footer ? (
-              <div className="border-t border-border p-4 space-y-3">{footer}</div>
+              <div className="border-t border-border p-4 space-y-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
+                {footer}
+              </div>
             ) : null}
           </motion.aside>
         </>
       ) : null}
-    </AnimatePresence>
+    </AnimatePresence>,
+    document.body
   );
 }

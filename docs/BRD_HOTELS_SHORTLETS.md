@@ -148,6 +148,7 @@ The owner has every permission on the main account and all subsidiaries.
 - Current location: latitude + longitude  
 - Location can be **updated to the device’s current location** and **edited** afterwards  
 - Map / directions link for guests  
+- Guests can share their current location, see how far the stay is, estimated drive time, an embedded map, and Google Maps directions from where they are  
 
 **Hotel (property)**
 

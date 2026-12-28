@@ -66,11 +66,15 @@ export function stayAiIsActive(property: Pick<IStayProperty, "aiSupportActive" |
 }
 
 export function directionsUrl(lat?: number, lng?: number, address?: string) {
-  if (typeof lat === "number" && typeof lng === "number") {
-    return `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`;
-  }
-  if (address) {
-    return `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(address)}`;
-  }
-  return "";
+  const destination =
+    typeof lat === "number" && typeof lng === "number"
+      ? `${lat},${lng}`
+      : address || "";
+  if (!destination) return "";
+  const params = new URLSearchParams({
+    api: "1",
+    destination,
+    travelmode: "driving",
+  });
+  return `https://www.google.com/maps/dir/?${params.toString()}`;
 }

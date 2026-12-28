@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { createPortal } from "react-dom";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
@@ -22,9 +23,14 @@ export default function Navbar() {
   const pathname = usePathname();
   const [scrolled, setScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [mounted, setMounted] = useState(false);
   const isHome = pathname === "/";
   const solid = !isHome || scrolled || mobileOpen;
   const reduce = useReducedMotion();
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 24);
@@ -43,6 +49,105 @@ export default function Navbar() {
       document.body.style.overflow = "";
     };
   }, [mobileOpen]);
+
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setMobileOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [mobileOpen]);
+
+  const mobileNav = (
+    <AnimatePresence>
+      {mobileOpen ? (
+        <>
+          <motion.button
+            type="button"
+            aria-label="Close menu"
+            className="fixed inset-0 z-[80] bg-navy/70 backdrop-blur-sm lg:hidden"
+            initial={reduce ? false : { opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={reduce ? undefined : { opacity: 0 }}
+            onClick={() => setMobileOpen(false)}
+          />
+          <motion.aside
+            id="site-mobile-nav"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Site menu"
+            className="fixed inset-y-0 left-0 z-[90] flex h-dvh w-[min(100%,20rem)] flex-col bg-navy border-r border-white/10 shadow-xl lg:hidden"
+            initial={reduce ? false : { x: "-100%" }}
+            animate={{ x: 0 }}
+            exit={reduce ? undefined : { x: "-100%" }}
+            transition={{ type: "spring", stiffness: 380, damping: 34 }}
+          >
+            <div className="flex items-start justify-between gap-3 border-b border-white/10 px-5 py-5">
+              <div>
+                <BrandMark invert href="/" size="sm" showLabel />
+                <p className="mt-2 text-xs text-sand/60">Menu</p>
+              </div>
+              <button
+                type="button"
+                aria-label="Close menu"
+                onClick={() => setMobileOpen(false)}
+                className="rounded-md p-2 text-sand hover:bg-white/10"
+              >
+                <svg
+                  className="h-5 w-5"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                >
+                  <path d="M6 6l12 12M18 6L6 18" />
+                </svg>
+              </button>
+            </div>
+            <nav className="flex-1 overflow-y-auto overscroll-contain p-4 space-y-1">
+              {navLinks.map((link, i) => (
+                <motion.div
+                  key={link.href}
+                  initial={reduce ? false : { opacity: 0, x: -12 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  transition={{ delay: 0.03 * i }}
+                >
+                  <Link
+                    href={link.href}
+                    onClick={() => setMobileOpen(false)}
+                    className={`block rounded-md px-3 py-2.5 text-sm font-medium transition-colors ${
+                      pathname === link.href
+                        ? "bg-white/10 text-teal"
+                        : "text-sand/90 hover:bg-white/5 hover:text-sand"
+                    }`}
+                  >
+                    {link.label}
+                  </Link>
+                </motion.div>
+              ))}
+            </nav>
+            <div className="border-t border-white/10 p-4 flex flex-col gap-2 pb-[max(1rem,env(safe-area-inset-bottom))]">
+              <Link
+                href="/login"
+                onClick={() => setMobileOpen(false)}
+                className="site-btn site-btn-ghost w-full"
+              >
+                Sign in
+              </Link>
+              <Link
+                href="/register"
+                onClick={() => setMobileOpen(false)}
+                className="site-btn site-btn-teal w-full"
+              >
+                Get started
+              </Link>
+            </div>
+          </motion.aside>
+        </>
+      ) : null}
+    </AnimatePresence>
+  );
 
   return (
     <header
@@ -126,72 +231,7 @@ export default function Navbar() {
         </div>
       </div>
 
-      <AnimatePresence>
-        {mobileOpen ? (
-          <>
-            <motion.button
-              type="button"
-              aria-label="Close menu"
-              className="fixed inset-0 z-40 bg-navy/60 backdrop-blur-sm lg:hidden"
-              initial={reduce ? false : { opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={reduce ? undefined : { opacity: 0 }}
-              onClick={() => setMobileOpen(false)}
-            />
-            <motion.aside
-              id="site-mobile-nav"
-              className="fixed inset-y-0 left-0 z-50 flex w-[min(100%,18rem)] flex-col bg-navy border-r border-white/10 shadow-xl lg:hidden"
-              initial={reduce ? false : { x: "-100%" }}
-              animate={{ x: 0 }}
-              exit={reduce ? undefined : { x: "-100%" }}
-              transition={{ type: "spring", stiffness: 380, damping: 34 }}
-            >
-              <div className="border-b border-white/10 px-5 py-5">
-                <BrandMark invert href="/" size="sm" showLabel />
-                <p className="mt-2 text-xs text-sand/60">Menu</p>
-              </div>
-              <nav className="flex-1 overflow-y-auto p-4 space-y-1">
-                {navLinks.map((link, i) => (
-                  <motion.div
-                    key={link.href}
-                    initial={reduce ? false : { opacity: 0, x: -12 }}
-                    animate={{ opacity: 1, x: 0 }}
-                    transition={{ delay: 0.03 * i }}
-                  >
-                    <Link
-                      href={link.href}
-                      onClick={() => setMobileOpen(false)}
-                      className={`block rounded-md px-3 py-2.5 text-sm font-medium transition-colors ${
-                        pathname === link.href
-                          ? "bg-white/10 text-teal"
-                          : "text-sand/90 hover:bg-white/5 hover:text-sand"
-                      }`}
-                    >
-                      {link.label}
-                    </Link>
-                  </motion.div>
-                ))}
-              </nav>
-              <div className="border-t border-white/10 p-4 flex flex-col gap-2">
-                <Link
-                  href="/login"
-                  onClick={() => setMobileOpen(false)}
-                  className="site-btn site-btn-ghost w-full"
-                >
-                  Sign in
-                </Link>
-                <Link
-                  href="/register"
-                  onClick={() => setMobileOpen(false)}
-                  className="site-btn site-btn-teal w-full"
-                >
-                  Get started
-                </Link>
-              </div>
-            </motion.aside>
-          </>
-        ) : null}
-      </AnimatePresence>
+      {mounted ? createPortal(mobileNav, document.body) : null}
     </header>
   );
 }

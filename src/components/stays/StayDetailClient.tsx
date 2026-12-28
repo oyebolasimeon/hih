@@ -6,6 +6,7 @@ import { useSession } from "next-auth/react";
 import DateField from "@/components/ui/DateField";
 import Select from "@/components/ui/Select";
 import EmptyState from "@/components/ui/EmptyState";
+import StayDirections from "@/components/stays/StayDirections";
 
 type Stay = {
   id: string;
@@ -217,17 +218,23 @@ export default function StayDetailClient({ stayId }: { stayId: string }) {
             .filter(Boolean)
             .join(" · ")}
         </p>
-        {stay.directionsUrl ? (
-          <a
-            href={stay.directionsUrl}
-            target="_blank"
-            rel="noreferrer"
-            className="mt-2 inline-block text-sm font-semibold text-teal"
-          >
-            Get directions
-          </a>
-        ) : null}
       </div>
+
+      <StayDirections
+        name={stay.name}
+        lat={stay.location.lat}
+        lng={stay.location.lng}
+        address={[
+          stay.location.address,
+          stay.location.location,
+          stay.location.landmark,
+          stay.location.lga,
+          stay.location.state,
+          stay.location.country,
+        ]
+          .filter(Boolean)
+          .join(", ")}
+      />
 
       {stay.images?.length ? (
         <div className="grid gap-3 sm:grid-cols-3">
