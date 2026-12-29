@@ -4,6 +4,7 @@ import { FormEvent, useState } from "react";
 import Link from "next/link";
 import AuthCard from "@/components/auth/AuthCard";
 import GoogleAuthButton from "@/components/auth/GoogleAuthButton";
+import PasswordInput from "@/components/ui/PasswordInput";
 
 export default function RegisterPage() {
   const [name, setName] = useState("");
@@ -97,11 +98,12 @@ export default function RegisterPage() {
       >
         <div className="space-y-4">
           <p className="text-sm text-muted">
-            Open the link in <span className="text-foreground font-medium">{email}</span>{" "}
-            to verify and sign in. The link expires in 24 hours.
+            Open the link in{" "}
+            <span className="font-medium text-navy break-all">{email}</span> to
+            verify and sign in. The link expires in 24 hours.
           </p>
           {statusMessage ? (
-            <p className="text-sm text-foreground" role="status">
+            <p className="text-sm text-navy" role="status">
               {statusMessage}
             </p>
           ) : null}
@@ -120,7 +122,7 @@ export default function RegisterPage() {
           </button>
           <Link
             href="/login"
-            className="block text-center text-sm text-muted hover:text-foreground"
+            className="block text-center text-sm text-muted hover:text-navy"
           >
             Back to sign in
           </Link>
@@ -175,12 +177,10 @@ export default function RegisterPage() {
           <label htmlFor="password" className="block text-sm font-medium mb-1.5">
             Password
           </label>
-          <input
+          <PasswordInput
             id="password"
-            type="password"
             required
             minLength={8}
-            className="app-input"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             autoComplete="new-password"

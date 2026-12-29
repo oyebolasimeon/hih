@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useSession } from "next-auth/react";
 import ThemeToggle from "@/components/ui/ThemeToggle";
+import PasswordInput from "@/components/ui/PasswordInput";
 import { FormSkeleton, PageHeaderSkeleton } from "@/components/ui/Skeleton";
 import EmptyState from "@/components/ui/EmptyState";
 import PhoneVerifyClient from "@/components/portal/PhoneVerifyClient";
@@ -384,10 +385,9 @@ export default function AccountSettings({
                   >
                     Current password
                   </label>
-                  <input
+                  <PasswordInput
                     id="currentPassword"
-                    type="password"
-                    className="app-input w-full"
+                    className="w-full"
                     value={currentPassword}
                     onChange={(e) => setCurrentPassword(e.target.value)}
                     required
@@ -401,10 +401,9 @@ export default function AccountSettings({
                   >
                     New password
                   </label>
-                  <input
+                  <PasswordInput
                     id="newPassword"
-                    type="password"
-                    className="app-input w-full"
+                    className="w-full"
                     value={newPassword}
                     onChange={(e) => setNewPassword(e.target.value)}
                     required
@@ -419,10 +418,9 @@ export default function AccountSettings({
                   >
                     Confirm new password
                   </label>
-                  <input
+                  <PasswordInput
                     id="confirmPassword"
-                    type="password"
-                    className="app-input w-full"
+                    className="w-full"
                     value={confirmPassword}
                     onChange={(e) => setConfirmPassword(e.target.value)}
                     required

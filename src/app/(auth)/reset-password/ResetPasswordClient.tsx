@@ -4,6 +4,7 @@ import { FormEvent, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import AuthCard from "@/components/auth/AuthCard";
+import PasswordInput from "@/components/ui/PasswordInput";
 
 export default function ResetPasswordClient() {
   const router = useRouter();
@@ -51,12 +52,10 @@ export default function ResetPasswordClient() {
           <label htmlFor="password" className="block text-sm font-medium mb-1.5">
             New password
           </label>
-          <input
+          <PasswordInput
             id="password"
-            type="password"
             required
             minLength={8}
-            className="app-input"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             autoComplete="new-password"

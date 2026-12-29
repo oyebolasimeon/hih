@@ -64,7 +64,7 @@ export default function ForgotPasswordPage() {
           </p>
         ) : null}
         {message ? (
-          <p className="text-sm text-foreground" role="status">
+          <p className="text-sm text-navy" role="status">
             {message}
           </p>
         ) : null}

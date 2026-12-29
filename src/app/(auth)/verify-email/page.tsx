@@ -80,7 +80,7 @@ function VerifyEmailInner() {
             Sign in
           </Link>
           {" · "}
-          <Link href="/register" className="text-muted hover:text-foreground">
+          <Link href="/register" className="text-muted hover:text-navy">
             Create account
           </Link>
         </p>
@@ -88,7 +88,7 @@ function VerifyEmailInner() {
     >
       <div className="space-y-3">
         {status ? (
-          <p className="text-sm text-foreground" role="status">
+          <p className="text-sm text-navy" role="status">
             {status}
           </p>
         ) : null}

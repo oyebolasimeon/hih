@@ -6,6 +6,7 @@ import { signIn } from "next-auth/react";
 import { useRouter, useSearchParams } from "next/navigation";
 import AuthCard from "@/components/auth/AuthCard";
 import GoogleAuthButton from "@/components/auth/GoogleAuthButton";
+import PasswordInput from "@/components/ui/PasswordInput";
 
 export default function LoginClient() {
   const router = useRouter();
@@ -126,11 +127,9 @@ export default function LoginClient() {
           >
             Password
           </label>
-          <input
+          <PasswordInput
             id="password"
-            type="password"
             required
-            className="app-input"
             placeholder="Your password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
