@@ -7,6 +7,7 @@ import { MutationProvider } from "@/components/providers/MutationProvider";
 import { DEFAULT_BRANDING } from "@/lib/branding-defaults";
 import AnnouncementModal from "@/components/AnnouncementModal";
 import PublicChatWidget from "@/components/chat/PublicChatWidget";
+import AnalyticsBeacon from "@/components/analytics/AnalyticsBeacon";
 import {
   OrganizationJsonLd,
   WebsiteJsonLd,
@@ -100,6 +101,7 @@ export default function RootLayout({
           <AuthProvider>
             <MutationProvider>
               {children}
+              <AnalyticsBeacon />
               <AnnouncementModal />
               <PublicChatWidget />
             </MutationProvider>

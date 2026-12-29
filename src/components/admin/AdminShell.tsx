@@ -20,6 +20,7 @@ type NavLink = {
 
 const links: NavLink[] = [
   { href: "/admin", label: "Dashboard", permission: "users:read", exact: true },
+  { href: "/admin/reporting", label: "Reports & records", permission: "audit:read" },
   { href: "/admin/users", label: "Users", permission: "users:read" },
   { href: "/admin/kyc", label: "KYC review", permission: "kyc:read" },
   { href: "/admin/exit-notices", label: "Exit / legal", permission: "legal:read" },

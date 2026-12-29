@@ -4,6 +4,13 @@ import AdminHomeClient from "@/components/admin/AdminHomeClient";
 
 const cards = [
   {
+    href: "/admin/reporting",
+    title: "Reports & records",
+    description:
+      "Live sessions, user demographics, infotainment engagement, and platform records.",
+    permission: "audit:read" as const,
+  },
+  {
     href: "/admin/users",
     title: "Users",
     description:

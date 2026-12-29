@@ -21,8 +21,8 @@ export default function AdminHomeClient({ cards }: { cards: Card[] }) {
           Admin Console
         </h1>
         <p className="mt-1 text-sm text-muted max-w-2xl">
-          Operate House In Hand — KYC, listings, website content, and fraud
-          reports.
+          Operate House In Hand — live reporting, KYC, listings, website
+          content, and fraud reports.
         </p>
       </Reveal>
 
