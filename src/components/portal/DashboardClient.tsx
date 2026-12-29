@@ -356,15 +356,23 @@ export default function DashboardClient({ name }: Props) {
   }, [applications, profiles, profile, isLandlordLike, session?.user?.id]);
 
   const quickActions = useMemo(() => {
-    const filtered = QUICK_ACTIONS.filter(
-      (a) => !a.forTypes || (profileType && a.forTypes.includes(profileType))
-    );
     if (!profileType) {
-      return QUICK_ACTIONS.filter((a) =>
-        ["/portal/profiles", "/portal/kyc", "/portal/search", "/portal/applications"].includes(a.href)
-      );
+      const starter = [
+        QUICK_ACTIONS.find((action) => action.href === "/portal/search"),
+        QUICK_ACTIONS.find(
+          (action) =>
+            action.href === "/portal/applications" &&
+            action.label === "Applications"
+        ),
+        QUICK_ACTIONS.find((action) => action.href === "/portal/profiles"),
+        QUICK_ACTIONS.find((action) => action.href === "/portal/kyc"),
+      ];
+      return starter.filter((action): action is QuickAction => Boolean(action));
     }
-    return filtered.slice(0, 6);
+
+    return QUICK_ACTIONS.filter(
+      (action) => !action.forTypes || action.forTypes.includes(profileType)
+    ).slice(0, 6);
   }, [profileType]);
 
   const setupSteps = useMemo(() => {
@@ -460,7 +468,7 @@ export default function DashboardClient({ name }: Props) {
         </Reveal>
         <Stagger className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
           {quickActions.map((action) => (
-            <StaggerItem key={action.href}>
+            <StaggerItem key={`${action.href}:${action.label}`}>
               <Link
                 href={action.href}
                 className="app-card app-card-interactive flex items-start gap-3 p-4 h-full"
