@@ -13,6 +13,7 @@ import { Profile } from "@/models/Profile";
 import { User } from "@/models/User";
 import { staySalesSummary } from "@/lib/stay-admin";
 import { StayBooking } from "@/models/StayBooking";
+import { maybeTriggerFirstListingCsat } from "@/lib/csat";
 
 const createSchema = z.object({
   ownerEmail: z.string().trim().email(),
@@ -219,6 +220,8 @@ export async function POST(req: Request) {
     link: "/portal/stays",
     email: { to: owner.email, subject: "Your House In Hands stay account is ready" },
   });
+
+  void maybeTriggerFirstListingCsat(String(owner._id));
 
   return NextResponse.json({ stay: serializeStayProperty(property) }, { status: 201 });
 }

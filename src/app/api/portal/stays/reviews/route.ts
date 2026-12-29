@@ -7,6 +7,7 @@ import { refreshStayRating } from "@/lib/stay-reviews";
 import { StayBooking } from "@/models/StayBooking";
 import { StayReview } from "@/models/StayReview";
 import { User } from "@/models/User";
+import { triggerCsatSafe } from "@/lib/csat";
 
 const schema = z.object({
   bookingId: z.string().min(1),
@@ -48,5 +49,6 @@ export async function POST(req: Request) {
     comment: parsed.data.comment || "",
   });
   const rating = await refreshStayRating(booking.propertyId);
+  void triggerCsatSafe({ userId: user.id, trigger: "app_experience" });
   return NextResponse.json({ review, rating }, { status: 201 });
 }

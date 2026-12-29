@@ -15,6 +15,7 @@ import { SiteSettings } from "@/models/SiteSettings";
 import { holdStayCaution } from "@/lib/stay-wallet";
 import { postStayBookingJournal } from "@/lib/stay-ledger";
 import { ensureCautionCase } from "@/lib/stay-caution";
+import { maybeTriggerStayOccupancyCsat } from "@/lib/csat";
 
 async function creditStayWallet(input: {
   walletId: mongoose.Types.ObjectId;
@@ -200,6 +201,11 @@ export async function settleStayBookingPayment(
         : undefined,
     });
   }
+
+  void maybeTriggerStayOccupancyCsat({
+    guestUserId: booking.guestUserId ? String(booking.guestUserId) : null,
+    ownerUserId: property.ownerUserId ? String(property.ownerUserId) : null,
+  });
 
   return payment;
 }

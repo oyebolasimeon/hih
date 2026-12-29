@@ -11,6 +11,7 @@ import { Lease } from "@/models/Lease";
 import { Listing } from "@/models/Listing";
 import { Profile } from "@/models/Profile";
 import { User } from "@/models/User";
+import { maybeTriggerLeaseOccupancyCsat } from "@/lib/csat";
 
 const signSchema = z.object({
   role: z.enum(["tenant", "landlord"]),
@@ -167,6 +168,15 @@ export async function POST(req: Request, ctx: RouteCtx) {
             subject: bothSigned ? "Lease activated" : "Lease signature update",
           }
         : undefined,
+    });
+  }
+
+  if (bothSigned) {
+    void maybeTriggerLeaseOccupancyCsat({
+      tenantUserId: tenantProfile ? String(tenantProfile.userId) : null,
+      landlordUserId: landlordProfile ? String(landlordProfile.userId) : null,
+      tenantProfileId: String(lease.tenantProfileId),
+      landlordProfileId: String(lease.landlordProfileId),
     });
   }
 

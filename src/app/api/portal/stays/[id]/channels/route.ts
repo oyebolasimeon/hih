@@ -14,6 +14,7 @@ import {
 import { serializeStayBooking } from "@/lib/stay-serialize";
 import { StayBooking } from "@/models/StayBooking";
 import type { StayChannelKey } from "@/models/StayProperty";
+import { maybeTriggerStayOccupancyCsat } from "@/lib/csat";
 
 type Ctx = { params: Promise<{ id: string }> };
 
@@ -172,6 +173,10 @@ export async function POST(req: Request, ctx: Ctx) {
         guestPhone: parsed.data.guestPhone,
         notes: parsed.data.notes,
         nightlyAmount: parsed.data.nightlyAmount,
+      });
+      void maybeTriggerStayOccupancyCsat({
+        guestUserId: booking.guestUserId ? String(booking.guestUserId) : null,
+        ownerUserId: property.ownerUserId ? String(property.ownerUserId) : null,
       });
       return NextResponse.json({ booking: serializeStayBooking(booking) }, { status: 201 });
     }

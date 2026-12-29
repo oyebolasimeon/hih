@@ -11,6 +11,7 @@ import { resolveAdminAccess } from "@/lib/admin";
 import { authConfig } from "@/lib/auth.config";
 import { actorFromUser, sanitizeAuditValue, writeAudit } from "@/lib/audit";
 import { sendWelcomeEmail } from "@/lib/mail";
+import { triggerCsatSafe } from "@/lib/csat";
 import { tokenDel, tokenGet } from "@/lib/token-store";
 import type { AdminRole, Permission } from "@/lib/rbac";
 
@@ -206,6 +207,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         } catch (err) {
           console.error("Welcome email after Google signup failed:", err);
         }
+        void triggerCsatSafe({ userId: String(dbUser._id), trigger: "signup" });
 
         await writeAudit({
           action: "auth.google_register",

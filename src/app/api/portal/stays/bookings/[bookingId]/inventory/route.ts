@@ -6,6 +6,8 @@ import { connectDB } from "@/lib/db";
 import { getStayAccess, hasStayPermission } from "@/lib/stay-access";
 import { StayBooking } from "@/models/StayBooking";
 import { StayInventoryCheck } from "@/models/StayInventoryCheck";
+import { StayProperty } from "@/models/StayProperty";
+import { maybeTriggerStayOccupancyCsat } from "@/lib/csat";
 
 type Ctx = { params: Promise<{ bookingId: string }> };
 
@@ -146,6 +148,15 @@ export async function PATCH(req: Request, ctx: Ctx) {
   if (parsed.data.phase === "check_in") {
     loaded.booking.status = "checked_in";
     await loaded.booking.save();
+    const stay = await StayProperty.findById(loaded.booking.propertyId)
+      .select("ownerUserId")
+      .lean();
+    void maybeTriggerStayOccupancyCsat({
+      guestUserId: loaded.booking.guestUserId
+        ? String(loaded.booking.guestUserId)
+        : null,
+      ownerUserId: stay?.ownerUserId ? String(stay.ownerUserId) : null,
+    });
   }
   if (parsed.data.phase === "check_out") {
     loaded.booking.status = "checked_out";

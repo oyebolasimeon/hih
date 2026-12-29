@@ -11,6 +11,7 @@ import { serializeListing } from "@/lib/listing-serialize";
 import { getPlatformFees } from "@/lib/platform-fees";
 import { actorFromUser, writeAudit } from "@/lib/audit";
 import { runListingAiVerification } from "@/lib/listing-verification";
+import { maybeTriggerFirstListingCsat } from "@/lib/csat";
 
 const imageSchema = z.object({
   url: z.string().url(),
@@ -201,6 +202,8 @@ export async function POST(req: Request) {
           : "create",
     });
   }
+
+  void maybeTriggerFirstListingCsat(user.id);
 
   return NextResponse.json(
     { listing: serializeListing(listing.toObject()) },

@@ -11,6 +11,13 @@ const cards = [
     permission: "audit:read" as const,
   },
   {
+    href: "/admin/csat",
+    title: "CSAT feedback",
+    description:
+      "Collect satisfaction scores after signup, first listing, occupancy, and app experience.",
+    permission: "users:read" as const,
+  },
+  {
     href: "/admin/users",
     title: "Users",
     description:

@@ -7,6 +7,7 @@ import { serializeStayProperty } from "@/lib/stay-serialize";
 import { StayProperty } from "@/models/StayProperty";
 import { StayMember } from "@/models/StayMember";
 import { ALL_STAY_PERMISSIONS } from "@/lib/stay-access";
+import { maybeTriggerFirstListingCsat } from "@/lib/csat";
 
 type Ctx = { params: Promise<{ id: string }> };
 
@@ -70,6 +71,8 @@ export async function POST(req: Request, ctx: Ctx) {
     permissions: ALL_STAY_PERMISSIONS,
     status: "active",
   });
+
+  void maybeTriggerFirstListingCsat(String(parent.ownerUserId));
 
   return NextResponse.json({ stay: serializeStayProperty(child) }, { status: 201 });
 }

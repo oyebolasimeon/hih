@@ -8,6 +8,7 @@ import { requireActiveProfile } from "@/lib/profile-context";
 import { Review } from "@/models/Review";
 import { Listing } from "@/models/Listing";
 import { Profile } from "@/models/Profile";
+import { triggerCsatSafe } from "@/lib/csat";
 
 function serializeReview(
   r: Record<string, unknown>,
@@ -121,6 +122,8 @@ export async function POST(req: Request) {
       rating: parsed.data.rating,
       comment: parsed.data.comment || "",
     });
+
+    void triggerCsatSafe({ userId: user.id, trigger: "app_experience" });
 
     return NextResponse.json(
       {

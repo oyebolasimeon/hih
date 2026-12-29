@@ -9,6 +9,7 @@ import ThemeToggle from "@/components/ui/ThemeToggle";
 import BrandMark from "@/components/BrandMark";
 import MobileNavDrawer from "@/components/ui/MobileNavDrawer";
 import PortalAssistantWidget from "@/components/portal/assistant/PortalAssistantWidget";
+import CsatPrompt from "@/components/portal/CsatPrompt";
 import { PageMotion } from "@/components/motion/Motion";
 import {
   PORTAL_NAV_LINKS,
@@ -215,6 +216,7 @@ export default function PortalShell({ children }: { children: React.ReactNode })
           <PageMotion routeKey={pathname}>{children}</PageMotion>
         </main>
         <PortalAssistantWidget />
+        <CsatPrompt />
       </div>
     </div>
   );

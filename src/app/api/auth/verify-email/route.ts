@@ -7,6 +7,7 @@ import { sendVerificationEmail, sendWelcomeEmail } from "@/lib/mail";
 import { rateLimit } from "@/lib/redis";
 import { tokenDel, tokenGet, tokenSet } from "@/lib/token-store";
 import { writeAudit } from "@/lib/audit";
+import { triggerCsatSafe } from "@/lib/csat";
 
 const verifySchema = z.object({
   token: z.string().min(10),
@@ -51,6 +52,7 @@ export async function POST(request: Request) {
       } catch (err) {
         console.error("Welcome email after verify failed:", err);
       }
+      void triggerCsatSafe({ userId: String(user._id), trigger: "signup" });
 
       await writeAudit({
         action: "auth.email_verified",
