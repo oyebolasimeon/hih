@@ -2,7 +2,7 @@ import type { PageViewChannel } from "@/models/PageView";
 
 export const SESSION_COOKIE = "hih_sid";
 export const SESSION_IDLE_MS = 30 * 60 * 1000;
-export const LIVE_WINDOW_MS = 2 * 60 * 1000;
+export const LIVE_WINDOW_MS = 10 * 60 * 1000;
 
 export type ParsedUa = {
   device: "desktop" | "mobile" | "tablet";

@@ -28,14 +28,22 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Too many requests." }, { status: 429 });
   }
 
-  const body = (await request.json().catch(() => ({}))) as {
+  const raw = await request.text().catch(() => "");
+  let body: {
     type?: string;
     path?: string;
     title?: string;
     referrer?: string;
     language?: string;
     screen?: string;
-  };
+  } = {};
+  if (raw) {
+    try {
+      body = JSON.parse(raw) as typeof body;
+    } catch {
+      body = {};
+    }
+  }
 
   const path = normalizePath(body.path || "/");
   if (path.startsWith("/api/")) {
@@ -74,7 +82,7 @@ export async function POST(request: Request) {
   }
 
   const classified = classifyPath(path);
-  const isPageView = body.type !== "heartbeat";
+  const isPageView = body.type !== "heartbeat" && body.type !== "presence";
 
   session.lastSeenAt = now;
   session.currentPath = path;

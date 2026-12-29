@@ -1,31 +1,58 @@
-/** Skip global mutation toasts (loader still runs). */
+/** Skip global mutation toasts and the processing overlay. */
 export const MUTATION_SILENT_HEADER = "X-Mutation-Silent";
 
 const MUTATING_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
+
+/** Background telemetry and NextAuth internals are not user saves. */
+const BACKGROUND_API_PREFIXES = [
+  "/api/analytics/",
+  "/api/auth/session",
+  "/api/auth/csrf",
+  "/api/auth/providers",
+  "/api/auth/signin",
+  "/api/auth/signout",
+  "/api/auth/callback",
+  "/api/auth/_log",
+];
 
 export function isMutatingMethod(method: string): boolean {
   return MUTATING_METHODS.has(method.toUpperCase());
 }
 
-export function isSameOriginApiRequest(input: RequestInfo | URL): boolean {
-  const raw =
-    typeof input === "string"
-      ? input
-      : input instanceof URL
-        ? input.href
-        : input.url;
+function requestUrl(input: RequestInfo | URL): string {
+  return typeof input === "string"
+    ? input
+    : input instanceof URL
+      ? input.href
+      : input.url;
+}
 
-  if (raw.startsWith("/api/")) return true;
+function requestPathname(input: RequestInfo | URL): string | null {
+  const raw = requestUrl(input);
+  if (raw.startsWith("/")) return raw.split("?")[0] || raw;
 
   try {
     const parsed = new URL(raw, window.location.origin);
-    return (
-      parsed.origin === window.location.origin &&
-      parsed.pathname.startsWith("/api/")
-    );
+    if (parsed.origin !== window.location.origin) return null;
+    return parsed.pathname;
   } catch {
-    return false;
+    return null;
   }
+}
+
+export function isSameOriginApiRequest(input: RequestInfo | URL): boolean {
+  const pathname = requestPathname(input);
+  return Boolean(pathname?.startsWith("/api/"));
+}
+
+export function isBackgroundApiRequest(input: RequestInfo | URL): boolean {
+  const pathname = requestPathname(input);
+  if (!pathname) return false;
+  return BACKGROUND_API_PREFIXES.some((prefix) => {
+    if (pathname === prefix) return true;
+    const boundary = prefix.endsWith("/") ? prefix : `${prefix}/`;
+    return pathname.startsWith(boundary);
+  });
 }
 
 export function isSilentMutation(

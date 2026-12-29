@@ -10,6 +10,7 @@ import {
 } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import {
+  isBackgroundApiRequest,
   isMutatingMethod,
   isSameOriginApiRequest,
   isSilentMutation,
@@ -132,6 +133,7 @@ export function MutationProvider({ children }: { children: React.ReactNode }) {
       const track =
         isMutatingMethod(method) &&
         isSameOriginApiRequest(input) &&
+        !isBackgroundApiRequest(input) &&
         !isSilentMutation(input, init);
 
       if (!track) {
