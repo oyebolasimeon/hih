@@ -47,7 +47,7 @@ export default function EmailSignatureAdminClient() {
       <strong>House In Hands Limited</strong><br/>
       Housing you can trust · Property. In Your Hands.<br/>
       <a href="https://www.houseinhands.com" style="color:#008585;">www.houseinhands.com</a>
-      · <a href="mailto:noreply@houseinhands.com" style="color:#008585;">noreply@houseinhands.com</a>
+      · <a href="mailto:support@houseinhands.com" style="color:#008585;">support@houseinhands.com</a>
     </td>
   </tr>
 </table>`;

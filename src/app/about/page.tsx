@@ -577,10 +577,10 @@ export default function AboutPage() {
             </div>
             <p className="mt-10 text-sm text-sand/50">
               <a
-                href="mailto:noreply@houseinhands.com"
+                href="mailto:support@houseinhands.com"
                 className="text-teal hover:text-teal-light transition-colors"
               >
-                noreply@houseinhands.com
+                support@houseinhands.com
               </a>
               {" · "}
               <a

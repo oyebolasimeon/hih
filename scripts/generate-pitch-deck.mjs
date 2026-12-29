@@ -812,7 +812,7 @@ function slideClose(doc, n, total) {
 
   const rows = [
     ["Website", "www.houseinhands.com"],
-    ["Email", "noreply@houseinhands.com"],
+    ["Email", "support@houseinhands.com"],
     ["Event", "NITDA–NACCIMA Deal Room · 10–12 Nov 2026 · Abuja"],
     ["Apply portal", "investment.naccima.ng"],
   ];

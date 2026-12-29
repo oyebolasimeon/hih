@@ -241,10 +241,10 @@ export default function PrivacyPage() {
                 <li>
                   Requests should be sent to{" "}
                   <a
-                    href="mailto:noreply@houseinhands.com"
+                    href="mailto:support@houseinhands.com"
                     className="font-semibold text-teal-dark hover:underline"
                   >
-                    noreply@houseinhands.com
+                    support@houseinhands.com
                   </a>
                   . We may need to verify your identity before acting on a
                   request.
@@ -289,10 +289,10 @@ export default function PrivacyPage() {
               <p className="mt-4 text-muted">
                 Questions and privacy requests:{" "}
                 <a
-                  href="mailto:noreply@houseinhands.com"
+                  href="mailto:support@houseinhands.com"
                   className="font-semibold text-teal-dark hover:underline"
                 >
-                  noreply@houseinhands.com
+                  support@houseinhands.com
                 </a>{" "}
                 |{" "}
                 <a

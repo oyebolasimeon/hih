@@ -25,7 +25,7 @@ export function emailBaseVars(extra: TemplateVars = {}): TemplateVars {
     portalUrl: `${appUrl}/portal`,
     adminUrl: `${appUrl}/admin`,
     year: new Date().getFullYear(),
-    supportEmail: "noreply@houseinhands.com",
+    supportEmail: "support@houseinhands.com",
     ...extra,
   };
 }

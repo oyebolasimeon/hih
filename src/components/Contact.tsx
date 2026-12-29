@@ -44,10 +44,10 @@ export default function Contact() {
           <div className="mt-10 space-y-2 text-sm text-navy/70">
             <p>
               <a
-                href="mailto:noreply@houseinhands.com"
+                href="mailto:support@houseinhands.com"
                 className="text-teal-dark font-semibold hover:underline"
               >
-                noreply@houseinhands.com
+                support@houseinhands.com
               </a>
             </p>
             <p>

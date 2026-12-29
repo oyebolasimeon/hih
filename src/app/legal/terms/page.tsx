@@ -324,10 +324,10 @@ export default function TermsPage() {
               <p className="mt-4 text-muted">
                 House In Hands | Lagos, Nigeria |{" "}
                 <a
-                  href="mailto:noreply@houseinhands.com"
+                  href="mailto:support@houseinhands.com"
                   className="font-semibold text-teal-dark hover:underline"
                 >
-                  noreply@houseinhands.com
+                  support@houseinhands.com
                 </a>{" "}
                 |{" "}
                 <a
